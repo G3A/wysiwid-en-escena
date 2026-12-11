@@ -1,0 +1,3 @@
+# Control 8.30 y 8.32 (ADR 0014 de ejemplo-talleres): todo cambio, propio o de un aporte externo, lo revisa el dueño.
+# Para que obligue, la protección de la rama main debe exigir la revisión de CODEOWNERS (configuración de GitHub).
+*       @G3A

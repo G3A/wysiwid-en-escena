@@ -1,0 +1,66 @@
+# CI del ejemplo validado. Son las puertas del ciclo de desarrollo seguro (ADR 0014 y 0016, controles 8.25 y 8.29):
+# un cambio no se integra con una en rojo.
+name: ejemplo-talleres
+
+on:
+  push:
+    paths:
+      - "ejemplo-talleres/**"
+      - ".github/workflows/ejemplo-talleres.yml"
+  pull_request:
+    paths:
+      - "ejemplo-talleres/**"
+      - ".github/workflows/ejemplo-talleres.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  especificaciones:
+    name: Especificaciones (check-design de sync-engine)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ejemplo-talleres
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      # Versión fija: el formato puede cambiar entre versiones menores de sync-engine. Su ejecutable declara
+      # «#!/usr/bin/env bun», así que se instala y se corre con node explícitamente.
+      - run: npm install --no-save --prefix "$RUNNER_TEMP/sync-engine" @mit-sdg/sync-engine@1.2.0
+      - run: node "$RUNNER_TEMP/sync-engine/node_modules/@mit-sdg/sync-engine/dist/command/main.js" check-design design/concepts/*.md
+
+  pruebas:
+    name: Pruebas y análisis estático (JDK 25, PostgreSQL 18 con Testcontainers)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ejemplo-talleres
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      # Pruebas (incluye AplicabilidadTest y ConformidadDeEspecificacionesTest), SpotBugs con Find Security Bugs, y el
+      # SBOM en target/bom.json.
+      - run: mvn -B verify
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sbom
+          path: ejemplo-talleres/target/bom.json
+          if-no-files-found: error
+
+  dependencias:
+    name: Dependencias (OSV-Scanner sobre el SBOM)
+    needs: pruebas
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: sbom
+      # Cualquier vulnerabilidad conocida detiene el build (ADR 0016). La misma orden corre en local con Docker.
+      - run: docker run --rm -v "$PWD:/sbom:ro" ghcr.io/google/osv-scanner:v2.7.1 scan source -L /sbom/bom.json

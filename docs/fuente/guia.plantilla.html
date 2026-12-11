@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Conceptos en el diseño de software — Guía de estudio aplicada</title>
+<style>
+  @page { size: A4; margin: 20mm 18mm 20mm 18mm; }
+  :root { --azul:#083F75; --azul2:#1061B0; --cian:#23A2D9; --verde:#138D90; --gris:#5b6472; --fondo:#f3f7fb; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; font-size: 10.5pt; line-height: 1.5; color: #1d2430; margin: 0; }
+  h1 { font-size: 21pt; color: var(--azul); margin: 0 0 6pt; line-height: 1.2; }
+  h2 { font-size: 15pt; color: var(--azul); border-bottom: 2px solid var(--cian); padding-bottom: 3pt; margin: 0 0 10pt; break-after: avoid; }
+  h3 { font-size: 12pt; color: var(--azul2); margin: 14pt 0 5pt; break-after: avoid; }
+  p { margin: 0 0 7pt; text-align: justify; hyphens: auto; }
+  ul, ol { margin: 0 0 8pt 0; padding-left: 18pt; }
+  li { margin-bottom: 3pt; }
+  .capitulo { break-before: page; }
+  code { font-family: "Cascadia Code", Consolas, monospace; font-size: 9pt; background: #eef2f7; padding: 0 2pt; border-radius: 2pt; }
+  pre { font-family: "Cascadia Code", Consolas, monospace; font-size: 8.4pt; line-height: 1.38; background: #0f1b2b; color: #e6edf5; padding: 8pt 10pt; border-radius: 4pt; white-space: pre-wrap; break-inside: avoid; margin: 0 0 9pt; }
+  pre .c { color: #8fb3d6; }
+  .caja { background: var(--fondo); border-left: 4px solid var(--cian); padding: 7pt 10pt; margin: 0 0 10pt; break-inside: avoid; }
+  .caja.alerta { border-left-color: #c2702a; background: #fbf4ec; }
+  .caja.clave { border-left-color: var(--verde); background: #eef8f7; }
+  .caja b.t { display: block; color: var(--azul); margin-bottom: 2pt; }
+  table { width: 100%; border-collapse: collapse; margin: 0 0 10pt; font-size: 9.4pt; break-inside: avoid; }
+  th { background: var(--azul); color: #fff; text-align: left; padding: 4pt 6pt; }
+  td { border-bottom: 1px solid #d6dde6; padding: 4pt 6pt; vertical-align: top; }
+  tr:nth-child(even) td { background: #f7f9fc; }
+  .spec { border: 1px solid #b9c7d8; border-radius: 4pt; padding: 8pt 10pt; margin: 0 0 10pt; break-inside: avoid; font-size: 9.6pt; }
+  .spec .k { color: var(--azul2); font-weight: 600; display: inline-block; min-width: 92pt; }
+  .diagrama { text-align: center; margin: 4pt 0 10pt; break-inside: avoid; }
+  .diagrama .titulo { font-size: 9pt; color: var(--gris); margin-top: 3pt; }
+  pre.mermaid { background: #fff; color: inherit; padding: 0; white-space: normal; font-family: inherit; }
+  .mermaid svg { max-width: 100%; height: auto; }
+  .diagrama.compacto .mermaid svg { max-height: 140mm; }
+  /* Portada */
+  .portada { height: 250mm; display: flex; flex-direction: column; justify-content: center; }
+  .portada .sobre { color: var(--cian); font-weight: 600; letter-spacing: 1.5pt; text-transform: uppercase; font-size: 10pt; }
+  .portada h1 { font-size: 30pt; margin: 8pt 0 10pt; }
+  .portada .sub { font-size: 13pt; color: var(--azul2); margin-bottom: 26pt; }
+  .portada .chips span { display: inline-block; background: var(--azul); color: #fff; border-radius: 10pt; padding: 3pt 10pt; margin: 0 5pt 5pt 0; font-size: 9.5pt; }
+  .portada .nota { margin-top: 40pt; font-size: 9pt; color: var(--gris); border-top: 1px solid #ccd5e0; padding-top: 8pt; }
+  .indice ol { columns: 1; }
+  .indice li { margin-bottom: 4pt; }
+  .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10pt; }
+  .origen { display:block; color:#7fd1b9; font-size:7.6pt; margin-bottom:3pt; }
+  .ok { color:#138D90; font-weight:700; }
+  .parcial { color:#c2702a; font-weight:700; }
+  .no { color:#a33; font-weight:700; }
+</style>
+
+</head>
+<body>
+<!-- ============ PORTADA ============ -->
+<section class="portada">
+  <div class="sobre">Guía de estudio · Español · Ejemplo validado</div>
+  <h1>Conceptos en el diseño de software</h1>
+  <div class="sub">Las ideas de <i>The Essence of Software</i> (Daniel Jackson, 2021),<br>explicadas y aplicadas a un stack Java moderno</div>
+  <div class="chips"><span>Java 25 LTS</span><span>Spring Boot 4.2.0</span><span>Spring Modulith 2.2.0</span><span>PostgreSQL 18</span></div>
+  <div class="nota">
+    <b>Qué es este documento.</b> Es una guía original, escrita con palabras propias, que resume y comenta las ideas
+    principales del libro y las aplica a un ejemplo propio. <b>No es una traducción</b> ni sustituye la lectura de la obra,
+    que tiene derechos de autor vigentes (Princeton University Press). Los ejemplos de dominio, el código y los diagramas son de esta guía.
+    <br><br><b>Ejemplo validado.</b> Todo el código Java y SQL de los capítulos 9 a 12 y 14 se copia automáticamente del proyecto
+    <code>ejemplo-talleres/</code>, que compila con JDK 25.0.5 y pasa 97 pruebas contra PostgreSQL 18 real (Testcontainers 2.0.5).
+    El capítulo 12 detalla qué se probó y cómo repetirlo; el 13 resume los dieciséis ADR del ejemplo, que viven en <code>ejemplo-talleres/docs/adr/</code>, y el 14 muestra la evidencia de los controles de desarrollo seguro. Lo que no está en el proyecto se marca como <i>ilustrativo</i>.
+    <br><br>Versiones (diciembre de 2026): JDK 25.0.5 LTS · Spring Boot 4.2.0 · Spring Modulith 2.2.0 · PostgreSQL 18 · Flyway 12.11 · Testcontainers 2.0.5.
+  </div>
+</section>
+
+<!-- ============ ÍNDICE ============ -->
+<section class="capitulo indice">
+  <h2>Contenido</h2>
+  <ol>
+    <li>La tesis: el software está hecho de conceptos</li>
+    <li>Anatomía de un concepto y criterios para un buen propósito</li>
+    <li>Conceptos independientes, sincronización y formas de componer</li>
+    <li>Dependencias entre conceptos y subconjuntos viables</li>
+    <li>Del concepto a la interfaz: el mapeo</li>
+    <li>Tres principios de diseño y sus síntomas</li>
+    <li>El caso de esta guía: plataforma de inscripción a talleres</li>
+    <li>Arquitectura: un concepto por módulo (C4 N2 y N3)</li>
+    <li>El concepto en Java 25</li>
+    <li>El estado del concepto en PostgreSQL 18</li>
+    <li>Sincronizaciones con Spring Modulith 2.2: idempotencia, flujo y compensación</li>
+    <li>Pruebas y validación del ejemplo</li>
+    <li>Decisiones de arquitectura del ejemplo (ADR)</li>
+    <li>Desarrollo seguro: los controles 8.25 a 8.34 de ISO/IEC 27001:2022</li>
+    <li>Antipatrones y lista de chequeo</li>
+    <li>Correspondencia con los capítulos del libro</li>
+    <li>Glosario y lecturas recomendadas</li>
+  </ol>
+  <div class="caja clave">
+    <b class="t">Cómo leer esta guía</b>
+    Los capítulos 1 a 6 explican las ideas, sin tecnología. Los capítulos 7 a 12 las llevan a código con un ejemplo que crece de un capítulo
+    a otro y que está probado. El 13 resume las decisiones de arquitectura (ADR) del ejemplo y el 14 muestra la evidencia de cada control de desarrollo seguro de ISO/IEC 27001:2022. El 15 sirve para revisar un diseño que ya tienes. El 16 dice con honestidad qué partes del libro cubre esta guía
+    y cuáles no. Si conoces el patrón WYSIWID (<i>What You See Is What It Does</i>, Meng y Jackson), verás que los capítulos 3 y 11 son su base.
+  </div>
+</section>
+
+<!-- ============ 1 ============ -->
+<section class="capitulo">
+  <h2>1. La tesis: el software está hecho de conceptos</h2>
+  <p>La idea central del libro es fácil de enunciar y difícil de practicar: lo que un usuario entiende de una aplicación no son sus pantallas
+  ni sus clases, sino un puñado de <b>conceptos</b>. Un concepto es una unidad de funcionalidad con un propósito reconocible, que la gente
+  aprende una vez y reutiliza en muchas aplicaciones: una <i>reserva</i>, una <i>etiqueta</i>, una <i>lista de espera</i>, un <i>recordatorio</i>,
+  una <i>suscripción</i>.</p>
+  <p>Jackson distingue tres niveles de diseño: el <b>físico</b> (colores, tamaños, gestos), el <b>lingüístico</b> (palabras, íconos, mensajes)
+  y el <b>conceptual</b> (qué cosas existen y cómo se comportan). Los dos primeros se estudian mucho en usabilidad. El tercero casi nunca se
+  hace explícito, y ahí nacen los problemas más caros: el usuario se arma un modelo mental que no coincide con el del sistema, y ningún
+  rediseño de botones lo arregla.</p>
+  <div class="caja">
+    <b class="t">Idea en una línea</b>
+    Si puedes nombrar los conceptos de tu sistema, decir para qué sirve cada uno y explicar cómo se combinan, tienes un diseño. Si no, tienes
+    una lista de funcionalidades.
+  </div>
+  <h3>Por qué le importa a quien programa</h3>
+  <ul>
+    <li><b>Modularidad que coincide con la del usuario.</b> Si cada concepto es un módulo, el código se divide por las mismas líneas con que el
+    usuario entiende el producto. Un cambio de negocio toca un concepto, no cinco capas.</li>
+    <li><b>Reutilización real.</b> Los conceptos se repiten entre aplicaciones. Un concepto bien especificado se copia con su comportamiento, no
+    solo con su tabla.</li>
+    <li><b>Un lenguaje común.</b> Producto, diseño y desarrollo discuten sobre lo mismo: el propósito y el principio operacional de cada concepto.</li>
+    <li><b>Diagnóstico.</b> Muchos defectos «raros» de usabilidad son defectos conceptuales: un concepto que hace dos cosas, dos conceptos que
+    hacen lo mismo, o un propósito que ningún concepto cumple.</li>
+  </ul>
+  <h3>Concepto no es entidad</h3>
+  <p>Es la confusión más frecuente cuando se viene del modelado de datos. Una <i>entidad</i> (Usuario, Taller) es una cosa con identidad. Un
+  <i>concepto</i> es un comportamiento con propósito que <b>relaciona</b> cosas. «Taller» no es un concepto; «Cupo» sí: existe para repartir una
+  capacidad limitada entre quienes la piden. El mismo Cupo sirve para talleres, mesas de restaurante o turnos médicos, porque no sabe
+  nada de lo que reparte. Por eso los conceptos son <b>genéricos</b> en los tipos que manejan.</p>
+</section>
+
+<!-- ============ 2 ============ -->
+<section class="capitulo">
+  <h2>2. Anatomía de un concepto</h2>
+  <p>Un concepto se describe con cinco partes. El ejemplo las escribe con el formato de especificaciones de sync-engine, el motor de los autores
+  del patrón, en <code>design/concepts/&lt;Concepto&gt;.md</code>, y una herramienta valida su forma (capítulo 9). Esta tabla las resume:</p>
+  <table>
+    <tr><th style="width:24%">Parte</th><th>Qué contiene</th><th style="width:30%">Pregunta que responde</th></tr>
+    <tr><td><b>Nombre y parámetros</b></td><td>Un sustantivo y los tipos genéricos que relaciona, p. ej. <code>Cupo[Recurso, Solicitante]</code>.</td><td>¿De qué hablamos?</td></tr>
+    <tr><td><b>Propósito</b></td><td>Una frase con la necesidad que satisface. Debe convencer al usuario, no al programador.</td><td>¿Para qué existe?</td></tr>
+    <tr><td><b>Estado</b></td><td>Las relaciones que recuerda el concepto, escritas de forma abstracta (conjuntos y relaciones, no tablas).</td><td>¿Qué sabe?</td></tr>
+    <tr><td><b>Acciones</b></td><td>Lo que se puede hacer, con su precondición y su efecto sobre el estado. Incluye acciones del sistema, no solo del usuario.</td><td>¿Qué hace?</td></tr>
+    <tr><td><b>Principio operacional</b></td><td>Un escenario típico, de la forma «si haces X, luego pasa Y», que muestra cómo el concepto cumple su propósito.</td><td>¿Cómo se usa para lograr el propósito?</td></tr>
+  </table>
+
+  <h3>Ejemplo: el concepto Cupo</h3>
+  <div class="spec">
+    <div><span class="k">Concepto</span> Cupo[Recurso, Solicitante]</div>
+    <div><span class="k">Propósito</span> repartir una capacidad limitada sin excederla.</div>
+    <div><span class="k">Estado</span> capacidad: Recurso → Entero ≥ 0<br>
+      <span class="k"></span> asignados: Recurso → conjunto de Solicitante</div>
+    <div><span class="k">Acciones</span> <b>definir</b>(r, n): fija la capacidad de r en n; exige n ≥ |asignados(r)|.<br>
+      <span class="k"></span> <b>tomar</b>(r, s): si |asignados(r)| &lt; capacidad(r) y s ∉ asignados(r), agrega s; si s ya estaba, no cambia nada; si no hay lugar, falla con <i>agotado</i>.<br>
+      <span class="k"></span> <b>liberar</b>(r, s): si s ∈ asignados(r), lo quita.</div>
+    <div><span class="k">Principio op.</span> si defines la capacidad de r en n, las primeras n tomas distintas tienen éxito y la siguiente falla con
+      <i>agotado</i>; después de que alguien libera, una nueva toma vuelve a tener éxito.</div>
+  </div>
+  <p>Fíjate en lo que <b>no</b> está: no hay correo, ni lista de espera, ni pago, ni usuario autenticado. El concepto es pequeño a
+  propósito. Cada una de esas cosas es otro concepto, con su propio propósito.</p>
+
+  <h3>El principio operacional es la parte más valiosa</h3>
+  <p>Las otras partes describen; el principio operacional <b>justifica</b>. Es la historia mínima que convence a alguien de que el concepto sirve.
+  Tiene dos usos prácticos, que se ven en el capítulo 12: es la especificación de la prueba del concepto, y es la pregunta que delata un mal
+  diseño («si no puedo contar la historia en dos líneas, el concepto hace demasiado o no sé para qué está»).</p>
+
+  <h3>Criterios para un buen propósito</h3>
+  <p>El libro dedica un capítulo a los propósitos. Resumido con palabras propias, un propósito útil cumple cuatro condiciones:</p>
+  <table>
+    <tr><th style="width:22%">Criterio</th><th>Qué significa</th><th style="width:36%">Prueba rápida con Cupo</th></tr>
+    <tr><td><b>Convincente</b></td><td>Alguien ajeno al equipo entiende por qué hace falta.</td><td>«Que no entren más personas que lugares»: sí.</td></tr>
+    <tr><td><b>Centrado en la necesidad</b></td><td>Habla del problema del usuario, no del mecanismo.</td><td>«Guardar asignaciones en una tabla» no es un propósito.</td></tr>
+    <tr><td><b>Específico</b></td><td>Distingue a este concepto de los demás.</td><td>«Gestionar talleres» sirve para todo y por eso no sirve.</td></tr>
+    <tr><td><b>Evaluable</b></td><td>Se puede comprobar si el diseño lo cumple.</td><td>Se verifica: la prueba de concurrencia del cap. 12 lo mide.</td></tr>
+  </table>
+  <div class="caja">
+    <b class="t">Ejercicio</b>
+    Elige una funcionalidad de tu sistema y escríbela con estas cinco partes. Si el propósito te sale con una «y» («para cobrar <i>y</i>
+    avisar»), probablemente encontraste dos conceptos.
+  </div>
+</section>
+
+<!-- ============ 3 ============ -->
+<section class="capitulo">
+  <h2>3. Conceptos independientes y sincronización</h2>
+  <p>La afirmación más fuerte del libro, y la más útil para la arquitectura, es que <b>los conceptos deben ser independientes</b>: cada uno se
+  entiende y se implementa sin conocer a los demás. Cupo no llama a ListaDeEspera; ListaDeEspera no llama a Recordatorio. Ninguno importa
+  clases del otro.</p>
+  <p>Entonces, ¿cómo se arma una aplicación? Con <b>sincronizaciones</b>: reglas externas a los conceptos que dicen «cuando ocurre la acción
+  A del concepto X, ejecuta la acción B del concepto Y». La aplicación es la suma de sus conceptos más las sincronizaciones que los unen.</p>
+
+  <div class="spec">
+    <div><span class="k">Sincronización</span> TomarAlPromovido</div>
+    <div><span class="k">cuando</span> Cupo.liberar(r) → Liberado &nbsp;y&nbsp; ListaDeEspera.extraerPrimero(r) → Extraido(s), en el mismo flujo</div>
+    <div><span class="k">entonces</span> Cupo.tomar(r, s)</div>
+  </div>
+
+  <div class="diagrama">
+    <pre class="mermaid">
+flowchart TB
+  P1["1 · Web.recibir<br/>POST /inscripciones/cancelar"] -->|CancelarInscripcion| A1["2 · Cupo.liberar(r, s) → Liberado"]
+  A1 -->|PromoverDesdeEspera| A2["3 · ListaDeEspera.extraerPrimero(r) → Extraido(s2, orden)"]
+  A1 -->|CancelarRecordatorio| A5["3b · Recordatorio.cancelar(s, r)"]
+  A1 -->|ResponderCancelado| R1["3c · Web.responder(204)"]
+  A2 -->|TomarAlPromovido| A3["4 · Cupo.tomar(r, s2)"]
+  A3 -->|"→ Tomado · RecordarAsistencia"| A4["5 · Recordatorio.programar(s2, r, inicio − 24 h)"]
+  A3 -->|"→ Agotado · RestituirSiNoSePromovio"| A6["5b · ListaDeEspera.restituir(r, s2, orden)"]
+  classDef accion fill:#23A2D9,stroke:#1061B0,color:#fff
+  classDef web fill:#083F75,stroke:#083F75,color:#fff
+  class A1,A2,A3,A4,A5,A6 accion
+  class P1,R1 web
+    </pre>
+    <div class="titulo">Flujo · Una cancelación promueve a quien espera y mueve el recordatorio. Cada caja es una acción registrada en el mismo
+    flujo; cada flecha, la regla que la pidió. Ninguna acción conoce a las demás. Si la toma falla, otra regla compensa (5b, ADR 0008).
+    Validado por <code>SincronizacionesTest</code> y <code>CompensacionEIdempotenciaTest</code>.</div>
+  </div>
+
+  <h3>Qué gana el diseño</h3>
+  <ul>
+    <li><b>Comportamiento legible.</b> Las reglas de negocio que cruzan conceptos están juntas y escritas de forma declarativa, no
+    repartidas en servicios que se llaman entre sí. Ese es el sentido de «lo que ves es lo que hace».</li>
+    <li><b>Variantes baratas.</b> Otra aplicación usa Cupo sin lista de espera: basta con no incluir esa sincronización.</li>
+    <li><b>Pruebas acotadas.</b> Cada concepto se prueba solo, contra su principio operacional; las sincronizaciones se prueban como reglas.</li>
+  </ul>
+
+  <h3>Formas de componer</h3>
+  <p>El libro distingue grados de composición. Con palabras propias:</p>
+  <table>
+    <tr><th style="width:22%">Forma</th><th>Qué pasa</th><th style="width:38%">En el ejemplo</th></tr>
+    <tr><td><b>Libre</b></td><td>Los conceptos conviven en la aplicación sin sincronizaciones; el usuario los usa por separado.</td><td>Un catálogo de etiquetas para los talleres (no implementado) no necesitaría tocar a Cupo.</td></tr>
+    <tr><td><b>Colaborativa</b></td><td>Las sincronizaciones hacen que los conceptos trabajen juntos para un fin que ninguno logra solo.</td><td>Cupo + ListaDeEspera: nadie pierde su lugar en la fila cuando se libera uno.</td></tr>
+    <tr><td><b>Sinérgica</b></td><td>Además, un concepto ayuda a cumplir el propósito de otro mejor de lo que lo haría solo.</td><td>Recordatorio reduce las inasistencias, así que el Cupo se aprovecha mejor.</td></tr>
+  </table>
+
+  <div class="caja alerta">
+    <b class="t">Matiz importante</b>
+    Independencia no significa «sin datos compartidos». Los conceptos comparten <b>identificadores</b> opacos (el id del recurso, el id del
+    solicitante) porque son genéricos en esos tipos. Lo que no comparten es <b>estado</b> ni <b>código</b>.
+  </div>
+</section>
+
+<!-- ============ 4 ============ -->
+<section class="capitulo">
+  <h2>4. Dependencias entre conceptos y subconjuntos viables</h2>
+  <p>Que los conceptos sean independientes en su definición no quiere decir que todos tengan sentido por sí solos <i>en una aplicación dada</i>.
+  ListaDeEspera solo tiene sentido si hay un Cupo que se agota. Esa relación, «X solo tiene sentido si existe Y», es una <b>dependencia de
+  uso</b>, y dibujarla da un mapa muy útil del producto.</p>
+  <div class="diagrama">
+    <pre class="mermaid">
+flowchart BT
+  ESP["ListaDeEspera"] --> CUP["Cupo"]
+  REC["Recordatorio"] --> CUP
+  CUP --> CAT["Catálogo"]
+  PAG["Pago (no implementado)"] --> CUP
+  AUT["Autenticación (fuera del ejemplo)"]
+  classDef c fill:#85BBF0,stroke:#1061B0,color:#10233A
+  classDef base fill:#1061B0,stroke:#083F75,color:#fff
+  classDef ext fill:#8C8496,stroke:#6b6474,color:#fff
+  class ESP,REC c
+  class CUP,CAT base
+  class PAG,AUT ext
+    </pre>
+    <div class="titulo">Dependencias de uso del caso. Una flecha X → Y se lee «X solo tiene sentido si existe Y».</div>
+  </div>
+  <p>El diagrama responde dos preguntas de planificación:</p>
+  <ul>
+    <li><b>¿En qué orden construyo?</b> De abajo hacia arriba: Catálogo, luego Cupo, luego el resto en cualquier orden.</li>
+    <li><b>¿Qué subconjuntos forman una aplicación coherente?</b> Cualquier conjunto cerrado hacia abajo: {Catálogo, Cupo} ya es un producto
+    mínimo; {Catálogo, Cupo, ListaDeEspera} es la entrega siguiente. {ListaDeEspera, Recordatorio} por sí solo no lo es.</li>
+  </ul>
+  <div class="caja">
+    <b class="t">Conexión con Spring Modulith</b>
+    En el código, los módulos de concepto <b>no</b> dependen entre sí: <code>allowedDependencies = {}</code>. La dependencia de uso la
+    expresan las sincronizaciones, que viven en su propio módulo y son las únicas que importan a los conceptos. <code>ApplicationModules.verify()</code>
+    lo comprueba en cada compilación.
+  </div>
+</section>
+
+<!-- ============ 5 ============ -->
+<section class="capitulo">
+  <h2>5. Del concepto a la interfaz: el mapeo</h2>
+  <p>Un concepto bien diseñado puede fracasar si se muestra mal. El libro llama <b>mapeo</b> a la forma en que el estado y las acciones de
+  un concepto aparecen en la interfaz. El mismo concepto admite muchos mapeos, y los errores típicos no están en el concepto sino aquí.</p>
+  <table>
+    <tr><th style="width:30%">Error de mapeo</th><th>Ejemplo en la plataforma de talleres</th><th style="width:30%">Mejor mapeo</th></tr>
+    <tr><td>Ocultar un estado que el usuario necesita</td><td>Tras inscribirse sin lugar, la pantalla dice «error 409» y nada más.</td><td>«Estás en lista de espera, posición 3».</td></tr>
+    <tr><td>Mostrar el estado de un concepto como si fuera de otro</td><td>Un ícono de campana (Recordatorio) que, al tocarlo, cancela la inscripción (Cupo).</td><td>Una acción por concepto, con su nombre.</td></tr>
+    <tr><td>Acciones del sistema invisibles</td><td>Beto queda inscripto por la sincronización y nadie se lo dice.</td><td>Notificar «se liberó un lugar y ya es tuyo».</td></tr>
+    <tr><td>Nombres distintos para lo mismo</td><td>«Reservar», «anotarse» e «inscribirse» en tres pantallas.</td><td>Un verbo por acción, el mismo que en el código.</td></tr>
+  </table>
+  <p>En el ejemplo, el controlador del módulo <code>web</code> es el mapeo HTTP: traduce cada resultado de la acción <code>tomar</code> a un
+  código y un mensaje distintos (201, 204, 409 con <code>ProblemDetail</code>). Como <code>ResultadoToma</code> es un tipo sellado, el
+  compilador obliga a mapear todos los casos; si mañana se agrega un cuarto resultado, el controlador deja de compilar hasta que alguien
+  decida cómo mostrarlo.</p>
+</section>
+
+<!-- ============ 6 ============ -->
+<section class="capitulo">
+  <h2>6. Tres principios de diseño y sus síntomas</h2>
+  <p>El libro organiza la crítica de diseños alrededor de pocos principios. Esta es una síntesis propia, con los síntomas que se ven en
+  sistemas reales.</p>
+
+  <h3>6.1 Especificidad: un propósito por concepto y un concepto por propósito</h3>
+  <table>
+    <tr><th style="width:26%">Falla</th><th>Qué es</th><th style="width:34%">Síntoma típico en un backend</th></tr>
+    <tr><td><b>Sobrecarga</b></td><td>Un concepto sirve a dos propósitos y ninguno queda bien.</td><td>Un campo <code>estado</code> con valores que mezclan pago, asistencia y aprobación.</td></tr>
+    <tr><td><b>Redundancia</b></td><td>Dos conceptos cumplen el mismo propósito.</td><td>«Favoritos» y «Guardados» con tablas, endpoints y reglas distintas para lo mismo.</td></tr>
+    <tr><td><b>Concepto sin propósito</b></td><td>Existe por la implementación, no por una necesidad.</td><td>El usuario tiene que entender «sincronizar» o «publicar borrador» sin saber para qué.</td></tr>
+    <tr><td><b>Propósito sin concepto</b></td><td>Una necesidad real que ningún concepto atiende.</td><td>Reglas escondidas en un <i>job</i> nocturno o en un <i>trigger</i> sin nombre.</td></tr>
+  </table>
+
+  <h3>6.2 Familiaridad: reutiliza conceptos conocidos</h3>
+  <p>Si ya existe un concepto que la gente conoce y que sirve al propósito, úsalo tal cual. Inventar una variante «casi igual» obliga a
+  aprender algo nuevo y provoca errores precisamente porque se parece. Para el equipo técnico, esto se traduce en un catálogo de conceptos
+  reutilizables con su especificación y su módulo de referencia: en el ejemplo, Cupo y ListaDeEspera no saben nada de talleres y podrían
+  copiarse tal cual a un sistema de turnos.</p>
+
+  <h3>6.3 Integridad: la composición no rompe a los conceptos</h3>
+  <p>Al sincronizar, ningún concepto debe quedar violando su propio principio operacional. Si una sincronización hiciera que «liberar» en Cupo
+  no liberara (porque otra regla vuelve a ocupar el lugar con alguien que no lo pidió), el usuario vería un Cupo que miente. La integridad
+  se cuida revisando cada sincronización contra los principios operacionales de los conceptos que toca (cap. 11.4).</p>
+
+  <div class="caja clave">
+    <b class="t">Granularidad</b>
+    Un concepto sobrecargado se <i>divide</i> en dos; una variante se <i>especializa</i> (por ejemplo, Cupo con rangos de tiempo para turnos, que en el
+    ejemplo es la tabla <code>cupo.turno</code>). Lo que no conviene es fusionar dos propósitos en un concepto para ahorrar código.
+  </div>
+</section>
+
+<!-- ============ 7 ============ -->
+<section class="capitulo">
+  <h2>7. El caso de esta guía: plataforma de inscripción a talleres</h2>
+  <p>Para llevar las ideas a código usamos un dominio pequeño. Una organización publica talleres con capacidad limitada; las personas se
+  inscriben; si no hay lugar, quedan en espera; antes del taller reciben un recordatorio.</p>
+  <table>
+    <tr><th style="width:24%">Módulo</th><th style="width:38%">Propósito</th><th>Acciones</th></tr>
+    <tr><td><b>Catalogo</b>[Oferta]</td><td>dar a conocer qué se ofrece y desde cuándo.</td><td>publicar · consulta: inicio</td></tr>
+    <tr><td><b>Cupo</b>[Recurso, Solicitante]</td><td>repartir capacidad limitada sin excederla.</td><td>definir, tomar, liberar</td></tr>
+    <tr><td><b>ListaDeEspera</b>[Recurso, Solicitante]</td><td>atender en orden a quien no consiguió lugar.</td><td>anotar, retirar, extraerPrimero, restituir</td></tr>
+    <tr><td><b>Recordatorio</b>[Destinatario, Asunto]</td><td>que nadie olvide algo que tiene fecha.</td><td>programar, cancelar</td></tr>
+    <tr><td><b>Web</b>[Solicitud]</td><td>atender pedidos de afuera y darle a cada uno su respuesta.</td><td>recibir, responder</td></tr>
+    <tr><td><b>Permiso</b>[Titular]</td><td>que solo quien está autorizado pueda hacer lo que no puede hacer cualquiera.</td><td>otorgar, revocar · consulta: otorgado</td></tr>
+  </table>
+  <h3>Sincronizaciones del caso: 26 reglas</h3>
+  <table>
+    <tr><th style="width:27%">Regla</th><th style="width:40%">Cuando (en el mismo flujo) · donde</th><th>Entonces</th></tr>
+    <tr><td>PublicarTaller</td><td>Web.recibir(POST /talleres, titulo, inicio, capacidad, solicitante: q) · donde Permiso.otorgado(q, publicar-talleres)</td><td>Catalogo.publicar(…)</td></tr>
+    <tr><td>RechazarPublicacionSinPermiso</td><td>el mismo pedido → w · Permiso.otorgado(q, publicar-talleres) <i>sin filas</i></td><td>Web.responder(w, 403)</td></tr>
+    <tr><td>ResponderTallerPublicado</td><td>Web.recibir(/talleres) → w · Catalogo.publicar → t</td><td>Web.responder(w, 201, {taller: t})</td></tr>
+    <tr><td>DefinirCupoAlPublicar</td><td>Catalogo.publicar(capacidad: c) → t</td><td>Cupo.definir(t, c)</td></tr>
+    <tr><td>Inscribirse</td><td>Web.recibir(POST /inscripciones, taller: r, solicitante: s)</td><td>Cupo.tomar(r, s)</td></tr>
+    <tr><td>ResponderInscrito · YaInscrito · Agotado · TallerInexistente</td><td>Web.recibir(/inscripciones) → w · Cupo.tomar → Tomado(nueva) / Tomado(ya tenía lugar) / rechazo AGOTADO / rechazo NO_EXISTE</td><td>Web.responder(w, 201 / 204 / 409 / 404)</td></tr>
+    <tr><td>EsperarSiAgotado</td><td>Web.recibir(/inscripciones) · Cupo.tomar(r, s) → Agotado</td><td>ListaDeEspera.anotar(r, s)</td></tr>
+    <tr><td>CancelarInscripcion</td><td>Web.recibir(POST /inscripciones/cancelar, taller: r, solicitante: s)</td><td>Cupo.liberar(r, s)</td></tr>
+    <tr><td>ResponderCancelado</td><td>Web.recibir(/inscripciones/cancelar) → w · Cupo.liberar</td><td>Web.responder(w, 204)</td></tr>
+    <tr><td>PromoverDesdeEspera</td><td>Cupo.liberar(r) → Liberado</td><td>ListaDeEspera.extraerPrimero(r)</td></tr>
+    <tr><td>TomarAlPromovido</td><td>Cupo.liberar(r) → Liberado · ListaDeEspera.extraerPrimero(r) → Extraido(s)</td><td>Cupo.tomar(r, s)</td></tr>
+    <tr><td>RestituirSiNoSePromovio</td><td>ListaDeEspera.extraerPrimero(r) → Extraido(s, orden) · Cupo.tomar(r, s) → Agotado</td><td>ListaDeEspera.restituir(r, s, orden)</td></tr>
+    <tr><td>RecordarAsistencia</td><td>Cupo.tomar(r, s) → Tomado(nueva) · donde Catalogo.inicio(r) → i; cuando = i − 24 h</td><td>Recordatorio.programar(s, r, cuando)</td></tr>
+    <tr><td>CancelarRecordatorio</td><td>Cupo.liberar(r, s) → Liberado</td><td>Recordatorio.cancelar(s, r)</td></tr>
+    <tr><td>ConsultarDisponibles · SinCupo</td><td>Web.recibir(GET /disponibles, taller: t) → w · donde Cupo.disponibles(t) → d / <i>sin filas</i></td><td>Web.responder(w, 200, {taller, disponibles}) / 404</td></tr>
+    <tr><td>ConsultarEspera</td><td>Web.recibir(GET /espera, taller: t) → w · donde ListaDeEspera.enEspera(t), <i>reunidas</i></td><td>Web.responder(w, 200, {enEspera: [...]})</td></tr>
+    <tr><td>OtorgarPermiso · RechazarOtorgarSinPermiso</td><td>Web.recibir(POST /permisos, titular: t, permiso: p, solicitante: s) · donde Permiso.otorgado(s, administrar-permisos) / <i>sin filas</i></td><td>Permiso.otorgar(t, p) / Web.responder(w, 403)</td></tr>
+    <tr><td>ResponderPermisoOtorgado</td><td>Web.recibir(/permisos) → w · Permiso.otorgar</td><td>Web.responder(w, 204)</td></tr>
+    <tr><td>OtorgarAdministradorInicial · Responder…</td><td>Web.recibir(ARRANQUE, titular: t), solo al arrancar</td><td>Permiso.otorgar(t, administrar-permisos) · Web.responder(204)</td></tr>
+    <tr><td>ConsultarMisRecordatorios</td><td>Web.recibir(GET /recordatorios, solicitante: s) → w · donde Recordatorio.pendientesDe(s), <i>reunidas</i></td><td>Web.responder(w, 200, {pendientes: [...]})</td></tr>
+  </table>
+  <p>El «taller» no es un concepto, pero <b>Catalogo</b> sí: su propósito es dar a conocer qué se ofrece y desde cuándo, y su principio
+  operacional se prueba («lo publicado se puede consultar; lo no publicado no tiene inicio»). Es genérico: no sabe qué es un taller. Toda entrada y salida es una acción del concepto <b>Web</b>, así que también las respuestas HTTP
+  son reglas. El solicitante sale de un token firmado que el adaptador HTTP verifica, y <b>Permiso</b> decide qué puede hacer cada uno
+  (ADR 0015 y cap. 14).</p>
+  <div class="caja">
+    <b class="t">Decisión de diseño para discutir en equipo</b>
+    ¿Promover desde la espera debe inscribir de inmediato, o solo ofrecer el lugar por unas horas? Son dos diseños distintos: el segundo agrega un
+    concepto (<i>Oferta</i>, con el propósito «dar una oportunidad con plazo») y cambia la sincronización. La teoría de conceptos hace visible la
+    decisión en lugar de esconderla en un <code>if</code>. El ejemplo implementa la primera opción.
+  </div>
+</section>
+
+<!-- ============ 8 ============ -->
+<section class="capitulo">
+  <h2>8. Arquitectura: conceptos, un motor y reglas declarativas</h2>
+  <table>
+    <tr><th style="width:30%">Idea</th><th>Artefacto en el ejemplo</th></tr>
+    <tr><td>Concepto</td><td>Módulo de Spring Modulith <b>sin dependencias</b>: una clase con sus acciones, sus consultas y su estado (entidades JPA sin <code>public</code>).</td></tr>
+    <tr><td>Especificación</td><td><code>design/concepts/&lt;Concepto&gt;.md</code> con el formato de sync-engine; <code>check-design</code> valida su forma y <code>ConformidadDeEspecificacionesTest</code>, que coincida con el código.</td></tr>
+    <tr><td>Acción · consulta</td><td>Método público · método público <code>@Transactional(readOnly = true)</code>. El motor los distingue así.</td></tr>
+    <tr><td>Resultado de una acción</td><td>Tipo sellado de Java 25; el motor lo registra como <code>{resultado: "Agotado", …}</code>.</td></tr>
+    <tr><td>Sincronización</td><td>Un valor <code>Sincronizacion</code> con <code>cuando</code>, <code>donde</code> y <code>entonces</code>, declarado como bean; lo ejecuta el motor.</td></tr>
+    <tr><td>Flujo y procedencia</td><td>Registro de ocurrencias del motor: toda acción, con su flujo, la regla que la pidió y su estado (<code>completada</code> o <code>fallida</code>).</td></tr>
+    <tr><td>Entrada y salida</td><td>Concepto <b>Web</b> (<code>recibir</code>, <code>responder</code>) y un adaptador HTTP que no llama a ningún concepto de negocio.</td></tr>
+    <tr><td>Principio operacional</td><td>Prueba <code>@ApplicationModuleTest</code> que arranca solo ese concepto, sin motor.</td></tr>
+  </table>
+
+  <div class="diagrama">
+    <pre class="mermaid">
+flowchart LR
+  U["Participante<br/>[Persona]"]
+  subgraph SIS["Plataforma de talleres"]
+    SPA["App web<br/>[SPA · ilustrativa]"]
+    API["Monolito modular<br/>[Spring Boot 4.2 · Java 25 · hilos virtuales]"]
+    DB[("PostgreSQL 18<br/>un esquema por módulo")]
+  end
+  IDP["Proveedor de identidad<br/>[externo]"]
+  U -->|HTTPS| SPA
+  IDP -.->|"emite token JWT firmado"| SPA
+  SPA -->|"POST JSON · GET con parámetros · Authorization: Bearer"| API
+  API -->|JPA · Hibernate 7.4| DB
+  classDef persona fill:#083F75,stroke:#083F75,color:#fff
+  classDef spa fill:#138D90,stroke:#0b5f61,color:#fff
+  classDef cont fill:#23A2D9,stroke:#1061B0,color:#fff
+  class U persona
+  class SPA spa
+  class API,DB cont
+  classDef ext fill:#8C8496,stroke:#5b5463,color:#fff
+  class IDP ext
+    </pre>
+    <div class="titulo">N2 · Contenedores. Un único despliegue: la modularidad está dentro del monolito, no en la red.</div>
+  </div>
+
+  <div class="diagrama">
+    <pre class="mermaid">
+flowchart LR
+  subgraph APP["Monolito modular (Spring Modulith 2.2)"]
+    HTTP["http<br/>AdaptadorHttp · Identidad"]
+    MOT["motor<br/>ejecuta, registra y evalúa"]
+    SYN["sincronizaciones<br/>26 reglas + Composicion"]
+    subgraph C["Conceptos (sin dependencias)"]
+      WEB["web"]
+      CAT["catalogo"]
+      CUP["cupo"]
+      ESP["espera"]
+      REC["recordatorio"]
+      PER["permiso"]
+    end
+    REG[("motor.ocurrencia · motor.disparo<br/>event_publication")]
+  end
+  HTTP -->|"Web.recibir · espera Web.responder"| MOT
+  SYN -.->|"registra conceptos y reglas"| MOT
+  MOT -->|"invoca acciones y consultas"| C
+  MOT --- REG
+  classDef comp fill:#85BBF0,stroke:#1061B0,color:#10233A
+  classDef mot fill:#138D90,stroke:#0b5f61,color:#fff
+  classDef db fill:#23A2D9,stroke:#1061B0,color:#fff
+  class HTTP,SYN,WEB,CAT,CUP,ESP,REC,PER comp
+  class MOT mot
+  class REG db
+    </pre>
+    <div class="titulo">N3 · Componentes. Los conceptos no dependen de nada; el motor los conoce por nombre, registrados por la composición.</div>
+  </div>
+
+<div class="caja">
+    <b class="t">El estilo, en una frase (ADR 0012)</b>
+    Monolito modular de conceptos y sincronizaciones: <b>una clase por concepto</b> con sus acciones, sus consultas y su estado con JPA; un
+    <b>motor</b> que registra cada acción y ejecuta <b>reglas declarativas</b>; y un concepto <b>Web</b> por donde entra y sale todo. Ningún concepto
+    conoce a otro ni al motor. <code>EstructuraDelCodigoTest</code> (ArchUnit) y la validación del motor al arrancar lo hacen cumplir.
+  </div>
+<pre><span class="c">// Estructura del proyecto ejemplo-talleres (ADR 0012)</span>
+src/main/java/ejemplo/talleres
+├── catalogo/         Talleres · Taller* · Publicado
+├── cupo/             Cupos · Recurso* · Asignacion* · Resultado* · Capacidad
+├── espera/           ListaDeEspera · Inscripcion* · ResultadoExtraccion
+├── recordatorio/     Recordatorios · Recordatorio* · Pendiente
+├── web/              Solicitudes · Solicitud* · Recibida · Respuesta
+├── permiso/          Permisos · Otorgamiento* · Otorgado
+├── motor/            Motor · Sincronizacion · Dsl · Conceptos · Ocurrencia* · EvaluacionAutomatica
+├── sincronizaciones/ Composicion · ReglasDeCatalogo · ReglasDeInscripcion · ReglasDePromocion · ReglasDeRecordatorio
+│                     ReglasDeConsulta · ReglasDePermiso
+└── http/             AdaptadorHttp · Identidad · AdministradorInicial
+                      <span class="c">// * entidad JPA sin public</span>
+src/main/resources/db/migration/&lt;módulo&gt;/  <span class="c">// V1, V2… numeradas por módulo (ADR 0010 y 0013)</span>
+docs/adr/                               <span class="c">// 16 decisiones de arquitectura (cap. 13)</span>
+docs/seguridad/aplicabilidad.md         <span class="c">// controles 8.25 a 8.34 y su evidencia (cap. 14)</span></pre>
+</section>
+
+<!-- ============ 9 ============ -->
+<section class="capitulo">
+  <h2>9. El concepto en Java 25</h2>
+  <p>Un concepto es una clase común de Spring: no importa nada del motor, no publica eventos y no sabe que existen otros conceptos. Java 25 aporta
+  registros y tipos sellados para los desenlaces, <i>pattern matching</i> exhaustivo en <code>switch</code> y los hilos virtuales. Los bloques
+  siguientes son el código del proyecto, copiado al generar la guía.</p>
+
+  <h3>La especificación, con el formato de sync-engine</h3>
+  <p>Seis secciones fijas, con los títulos en inglés que exige el formato y el contenido en español. <code>check-design</code> revisa su forma sin
+  cargar código; <code>ConformidadDeEspecificacionesTest</code> comprueba que diga lo mismo que la clase: acciones, parámetros, campos del éxito,
+  códigos de rechazo y cardinalidad de las consultas (ADR 0003).</p>
+  {{inc design/concepts/Cupo.md | ```actions | refuses AGOTADO}}
+  <pre style="margin-top:-9pt"><span class="c">    ... (continúa: liberar y las consultas; documento completo en design/concepts/Cupo.md)</span></pre>
+
+  <h3>Resultado de una acción como tipo sellado</h3>
+  <p>Un único caso de éxito, con los mismos campos en todas sus ramas, y un caso sin datos por cada rechazo de la especificación
+  (<code>Agotado</code> ↔ <code>AGOTADO</code>). El motor registra cada desenlace como <code>{resultado: "Agotado"}</code> o
+  <code>{resultado: "Tomado", ocupados: 1, nueva: true}</code>, y una regla puede escucharlo (ADR 0004).</p>
+  {{inc src/main/java/ejemplo/talleres/cupo/ResultadoToma.java | public sealed interface}}
+
+  <h3>Las acciones del concepto</h3>
+  <p>Una clase, sin dependencias de otros módulos: el <code>EntityManager</code> para su estado y nada más. La consulta es de solo lectura, y por
+  eso el motor la trata como consulta (ADR 0003).</p>
+  {{inc src/main/java/ejemplo/talleres/cupo/Cupos.java | @Service | Cupos(EntityManager em) {}}
+  <pre style="margin-top:-9pt"><span class="c">    ... definir, tomar (cap. 10), liberar, disponibles y asignado</span></pre>
+
+  <h3>Invariantes en el constructor</h3>
+  <p>En registros, el constructor compacto valida antes de crear el valor. (En clases comunes, Java 25 permite además ejecutar sentencias antes
+  de <code>super(...)</code>, JEP 513; el ejemplo no lo necesita.)</p>
+  {{inc src/main/java/ejemplo/talleres/cupo/Capacidad.java | public record}}
+
+  <h3>El concepto Web</h3>
+  <p>Toda solicitud externa es una acción de un concepto más. <code>Solicitudes</code> no sabe de HTTP ni de talleres: recibe un mapa y guarda la
+  respuesta que le den. Qué se hace con cada pedido, y con qué se responde, lo deciden las reglas (ADR 0007).</p>
+  {{inc src/main/java/ejemplo/talleres/web/Solicitudes.java | public Recibida recibir | return new ResultadoRespuesta.Respondida();}}
+
+  <h3>Hilos virtuales en todo el trabajo de la aplicación</h3>
+  <p>Con <code>spring.threads.virtual.enabled: true</code>, Tomcat atiende cada pedido en un hilo virtual, y el motor evalúa las reglas en hilos
+  virtuales. El adaptador HTTP espera la respuesta de su flujo sin ocupar un hilo de plataforma. El límite real pasa a ser el pool de conexiones
+  (ADR 0011).</p>
+</section>
+
+<!-- ============ 10 ============ -->
+<section class="capitulo">
+  <h2>10. El estado del concepto en PostgreSQL 18</h2>
+  <p>Regla: <b>un esquema por concepto</b> y <b>sin claves foráneas entre esquemas</b>. Las referencias a recursos y solicitantes son
+  identificadores opacos, coherentes con que el concepto sea genérico en esos tipos. El estado se mapea con JPA (Hibernate 7.4), y
+  PostgreSQL 18 aporta tres novedades que el ejemplo usa a través de JPA y prueba (<code>Postgres18Test</code>).</p>
+  <table>
+    <tr><th style="width:30%">Novedad de PostgreSQL 18</th><th>Uso en el ejemplo</th><th style="width:28%">Prueba</th></tr>
+    <tr><td>UUID versión 7</td><td>Ids ordenados por tiempo (menos fragmentación del índice que con v4). Hibernate los genera con <code>@UuidGenerator(style = VERSION_7)</code>; las columnas conservan <code>DEFAULT uuidv7()</code> para inserciones fuera de JPA.</td><td>lasAsignacionesUsanUuidVersion7</td></tr>
+    <tr><td>Columnas generadas <b>virtuales</b> (ahora por defecto)</td><td><code>cupo.recurso.disponibles</code> se calcula al leer; la entidad la mapea con <code>@Generated</code> y Hibernate la relee después de escribir.</td><td>disponiblesEsUnaColumnaGeneradaVirtual</td></tr>
+    <tr><td><code>WITHOUT OVERLAPS</code></td><td>Variante de turnos: una persona no puede tener dos que se crucen.</td><td>unaPersonaNoPuedeTenerDosTurnosQueSeCrucen</td></tr>
+  </table>
+
+  <h3>Migración del concepto Cupo</h3>
+  {{inc src/main/resources/db/migration/cupo/V1__cupo.sql}}
+
+  <h3>La entidad: estado privado del concepto</h3>
+  {{inc src/main/java/ejemplo/talleres/cupo/Recurso.java | @Entity | private Integer disponibles;}}
+
+  <h3>La acción <i>tomar</i>, atómica bajo un bloqueo de fila</h3>
+  <p><code>tomar</code> lee el recurso con <code>PESSIMISTIC_WRITE</code> (<code>SELECT … FOR UPDATE</code>): las tomas del mismo recurso se ejecutan de a una
+  y cada una ve lo que confirmó la anterior (ADR 0009). La prueba de 50 tomas simultáneas sobre 10 lugares lo confirma; sin el bloqueo, entran
+  las 50.</p>
+  {{inc src/main/java/ejemplo/talleres/cupo/Cupos.java | public ResultadoToma tomar | return new ResultadoToma.Tomado}}
+  <div class="caja alerta">
+    <b class="t">Lo que JPA no expresa</b>
+    Dos operaciones usan SQL nativo por <code>EntityManager</code>, con un comentario que explica por qué: «insertar si no existe»
+    (<code>ON CONFLICT DO NOTHING</code> en el registro de disparos del motor) y el siguiente valor de una secuencia (el orden de llegada en <code>ListaDeEspera</code>). Con SQL
+    escrito, <code>RETURNING OLD/NEW</code> de PostgreSQL 18 permitiría resolver <i>tomar</i> en una sola sentencia; el ejemplo eligió JPA y lo resuelve con el
+    bloqueo (ADR 0012).
+  </div>
+
+  <div class="caja">
+    <b class="t">Migraciones por módulo (ADR 0013)</b>
+    Cada módulo guarda sus migraciones en <code>db/migration/&lt;módulo&gt;/</code> y Spring Modulith las ejecuta con un historial propio
+    (<code>flyway_schema_history_&lt;módulo&gt;</code>). Así, <code>V1</code> y <code>V2</code> son de cada módulo y no chocan entre sí, y un concepto se lleva su DDL al
+    reutilizarse. Hace falta <code>spring.modulith.runtime.flyway-enabled: true</code> y la dependencia <code>spring-modulith-runtime</code>; sin ella, Flyway encuentra
+    seis <code>V1</code> y la aplicación no arranca (se comprobó). La tabla <code>event_publication</code> la crea Spring Modulith
+    (<code>spring.modulith.events.jdbc.schema-initialization.enabled=true</code>).
+  </div>
+</section>
+
+<!-- ============ 11 ============ -->
+<section class="capitulo">
+  <h2>11. Sincronizaciones: reglas declarativas y un motor</h2>
+  <p>En el patrón, la composición se escribe como <b>reglas</b> que un motor ejecuta: «cuando» ocurren ciertas acciones en un mismo flujo,
+  «donde» el estado de los conceptos cumple algo, «entonces» se piden otras acciones. El ejemplo implementa ese motor en el módulo
+  <code>motor</code> (ADR 0005).</p>
+
+  <h3>11.1 Una regla es un dato</h3>
+  {{inc src/main/java/ejemplo/talleres/sincronizaciones/ReglasDeRecordatorio.java | @Bean | .con("destinatario", v("s")).con("asunto", v("r")).con("cuando", v("cuando")));}}
+  <p>El vocabulario es mínimo: <code>accion</code> (patrón del «cuando»), <code>consulta</code> y <code>calcular</code> (el «donde»),
+  <code>invocar</code> (el «entonces») y <code>v</code> (una variable). La misma variable en dos lugares exige el mismo valor. El módulo
+  <code>sincronizaciones</code> no llama a ningún concepto: una prueba de ArchUnit lo comprueba.</p>
+
+  <h3>11.2 Qué hace el motor</h3>
+  <ol>
+    <li><b>Ejecuta</b> la acción pedida y la <b>registra</b> como ocurrencia (concepto, acción, entrada, salida, flujo, regla y disparo), en la
+    misma transacción que el cambio de estado del concepto. Publica <code>CompletacionRegistrada</code>, que Spring Modulith guarda en
+    <code>event_publication</code> en esa misma transacción.</li>
+    <li><b>Si una evaluación falla</b>, la publicación queda <code>FAILED</code>: Spring Modulith no la reenvía solo. La tarea <code>Reenvio</code> del motor la
+    reenvía cada 30 s, el monitor de publicaciones atascadas recupera las que dejó una caída, y después de 5 intentos se abandona (ADR 0005).</li>
+    <li><b>Después del commit</b>, en un hilo virtual, <b>evalúa</b> las reglas: empareja el «cuando» con las ocurrencias del mismo flujo,
+    resuelve el «donde» con consultas y, por cada marco, <b>dispara</b> el «entonces» en una transacción nueva.</li>
+    <li><b>Valida las reglas al arrancar</b>: conceptos, acciones, consultas, parámetros y variables. Una regla mal escrita impide arrancar.</li>
+    <li>Si una acción <b>falla</b>, registra el intento como <code>fallida</code> en una transacción nueva (la de la acción se revierte) y no dispara
+    reglas: la procedencia queda completa también para las fallas (ADR 0007).</li>
+    <li>Corta con un error un flujo que supera 500 ocurrencias: el motor no detecta ciclos entre reglas.</li>
+  </ol>
+
+  <h3>11.3 Una vez por disparo: la clave de idempotencia</h3>
+  <p>La entrega es «al menos una vez», y <code>extraerPrimero</code> no tolera repetirse: cada llamada saca a otra persona. La clave de un disparo es la
+  regla más las ocurrencias que cumplieron su «cuando»; se inserta en la <b>misma transacción</b> que las acciones del «entonces» (ADR 0006).</p>
+  {{inc src/main/java/ejemplo/talleres/motor/Motor.java | private void disparar | ejecutarYRegistrar(flujo, inv.concepto}}
+
+  <h3>11.4 Integridad (cap. 6.3) aplicada: compensar con otra regla</h3>
+  <p>Entre la liberación y las reglas hay un intervalo. Si otra persona toma el lugar en ese intervalo, la toma de quien esperaba falla con
+  <code>Agotado</code>, y esa persona ya salió de la fila. Tres reglas, una decisión cada una, lo resuelven (ADR 0008):</p>
+  {{inc src/main/java/ejemplo/talleres/sincronizaciones/ReglasDePromocion.java | @Bean | .con("orden", v("orden")));}}
+  <ul>
+    <li><code>restituir</code> es la <b>acción inversa</b> de <code>extraerPrimero</code> y pertenece a ListaDeEspera.</li>
+    <li><code>EsperarSiAgotado</code> exige que el flujo empiece con <code>Web.recibir</code> en <code>/inscripciones</code>: solo anota a quien <b>pidió</b>
+    lugar. Una toma fallida dentro de una promoción la compensa <code>RestituirSiNoSePromovio</code>.</li>
+    <li><b>Origen de la idea.</b> La compensación no viene del libro, que no trata transacciones ni fallas parciales; viene de las <i>sagas</i>
+    (Garcia-Molina y Salem, 1987). Que sea una regla aparte, y no un <code>if</code> dentro de otra, es lo que pide el patrón.</li>
+  </ul>
+
+  <h3>11.5 La entrada y la salida también son reglas</h3>
+  <p>El adaptador HTTP convierte cada <code>POST</code> en <code>Web.recibir</code> de un flujo nuevo y espera su <code>Web.responder</code>. Qué hace la aplicación
+  con cada pedido, y con qué código responde a cada desenlace, está en las reglas:</p>
+  {{inc src/main/java/ejemplo/talleres/sincronizaciones/ReglasDeInscripcion.java | Sincronizacion responderAgotado() | "detalle", "Quedaste en lista de espera")));}}
+  <p>La cadena causal de cualquier pedido se lee con <code>Motor.registro(flujo)</code>, y el flujo viaja en la cabecera <code>X-Flujo</code> (ADR 0007).</p>
+
+  <h3>11.6 Las lecturas también son reglas</h3>
+  <p>Un <code>GET</code> es un pedido más al concepto Web. La regla consulta los conceptos en su «donde» y responde. Dos piezas del «donde» lo hacen
+  posible, equivalentes a las de sync-engine: <code>reunir(variable, forma)</code> junta todas las filas en una sola respuesta (sin filas, una lista
+  vacía), y <code>sinFilas(consulta)</code> deja seguir solo cuando una consulta no devuelve nada, para el 404 (ADR 0005).</p>
+  {{inc src/main/java/ejemplo/talleres/sincronizaciones/ReglasDeConsulta.java | Sincronizacion consultarEspera() | .con("cuerpo", Map.of("taller", v("t"), "enEspera", v("fila"))));}}
+  <p>Cada lectura deja su <code>Web.recibir</code> y su <code>Web.responder</code> en el registro, con la regla que respondió: lo que se leyó, quién lo
+  pidió y cuándo, igual que una escritura.</p>
+</section>
+
+<!-- ============ 12 ============ -->
+<section class="capitulo">
+  <h2>12. Pruebas y validación del ejemplo</h2>
+  <p>Cada parte de la especificación tiene su prueba natural. El proyecto tiene 97 pruebas en 26 clases; las que tocan datos corren contra PostgreSQL 18 real.</p>
+  <table>
+    <tr><th style="width:34%">Clase de prueba</th><th style="width:8%">Pruebas</th><th>Qué valida</th></tr>
+    <tr><td>ArquitecturaTest</td><td>2</td><td>Independencia de los módulos (<code>verify()</code>) y documentación C4 generada.</td></tr>
+    <tr><td>EstructuraDelCodigoTest</td><td>7</td><td>ArchUnit: persistencia solo en conceptos y motor, entidades sin <code>public</code>, HTTP solo en <code>http</code>, solo el motor escucha eventos, reglas declarativas, sin capas, nombres únicos.</td></tr>
+    <tr><td>ConformidadDeEspecificacionesTest</td><td>6</td><td>Cada <code>design/concepts/*.md</code> dice lo mismo que la clase de su concepto: acciones, consultas, parámetros, campos, rechazos y cardinalidad.</td></tr>
+    <tr><td>SqlNoCruzaEsquemasTest</td><td>7</td><td>El JPQL y el SQL de cada módulo solo nombran su esquema.</td></tr>
+    <tr><td>MigracionesPorModuloTest</td><td>2</td><td>Un historial de Flyway por módulo, con versiones propias.</td></tr>
+    <tr><td>HilosVirtualesTest</td><td>3</td><td>Tomcat y la evaluación de reglas corren en hilos virtuales; nada crea hilos de plataforma.</td></tr>
+    <tr><td>CupoPrincipioOperacionalTest</td><td>6</td><td>Principio operacional de Cupo, idempotencia, <code>NoExiste</code>, capacidad por debajo de los asignados.</td></tr>
+    <tr><td>CupoConcurrenciaTest</td><td>1</td><td>50 tomas simultáneas sobre 10 lugares: entran exactamente 10.</td></tr>
+    <tr><td>Postgres18Test</td><td>4</td><td>Versión del servidor, UUID v7, columna virtual y <code>WITHOUT OVERLAPS</code>.</td></tr>
+    <tr><td>ListaDeEsperaPrincipioOperacionalTest</td><td>3</td><td>Orden de llegada, <i>retirar</i> y <i>restituir</i> a su puesto.</td></tr>
+    <tr><td>RecordatorioPrincipioOperacionalTest</td><td>1</td><td>Vence en su fecha salvo que se cancele.</td></tr>
+    <tr><td>CatalogoPrincipioOperacionalTest</td><td>1</td><td>Lo publicado se puede consultar; lo no publicado no tiene inicio.</td></tr>
+    <tr><td>SincronizacionesTest</td><td>5</td><td>Las 26 reglas sobre flujos reales que empiezan en <code>Web.recibir</code>, y la cadena causal registrada.</td></tr>
+    <tr><td>CompensacionEIdempotenciaTest</td><td>3</td><td>Con la evaluación bajo control: la carrera por el lugar liberado y la reentrega, también simultánea.</td></tr>
+    <tr><td>ReenvioTest</td><td>1</td><td>Una regla que falla la primera vez se completa sola por el reenvío de publicaciones fallidas.</td></tr>
+    <tr><td>FallasTest</td><td>2</td><td>Una acción que falla, pedida desde afuera o por una regla, queda registrada como <code>fallida</code>.</td></tr>
+    <tr><td>LecturasTest</td><td>5</td><td>Lecturas por reglas: <code>reunir</code> (muchas filas, una respuesta; lista vacía sin filas), <code>sinFilas</code> (404) y su registro en el flujo.</td></tr>
+    <tr><td>AdaptadorHttpTest</td><td>3</td><td>La aplicación completa por HTTP con tokens, una lectura por <code>GET</code>, la cabecera <code>X-Flujo</code> y el 404 de lo que ninguna regla escucha.</td></tr>
+    <tr><td>PermisoPrincipioOperacionalTest</td><td>4</td><td>Principio operacional de Permiso: se tiene hasta que se revoca, idempotencia, nombre mal formado rechazado por la base.</td></tr>
+    <tr><td colspan="3"><b>Seguridad (cap. 14)</b></td></tr>
+    <tr><td>IdentidadTest</td><td>11</td><td>Token falsificado, vencido o ausente; solicitante declarado por el cliente; el token fuera de los registros; falla cerrada sin clave.</td></tr>
+    <tr><td>PermisosPorReglasTest</td><td>5</td><td>Publicar y otorgar sin permiso: 403 y nada ocurre; el administrador inicial, otorgado por una regla al arrancar.</td></tr>
+    <tr><td>CodificacionSeguraTest</td><td>4</td><td>Consultas con texto fijo, sin deserialización nativa ni procesos, sin criptografía débil, sin trazas al cliente.</td></tr>
+    <tr><td>SinSecretosEnElRepositorioTest</td><td>3</td><td>Credenciales solo por variables de entorno sin valor por omisión; ni llaves ni tokens en el repositorio.</td></tr>
+    <tr><td>DatosDePruebaSinteticosTest</td><td>3</td><td>Sin volcados de datos ni correos reales en las pruebas; base vacía en un contenedor.</td></tr>
+    <tr><td>MigracionesInmutablesTest</td><td>1</td><td>Cada migración publicada conserva su huella SHA-256.</td></tr>
+    <tr><td>AplicabilidadTest</td><td>4</td><td>La declaración de aplicabilidad tiene los diez controles, y sus ADR y sus evidencias existen y se citan mutuamente.</td></tr>
+  </table>
+
+  <h3>El principio operacional, tal como está escrito</h3>
+  {{inc src/test/java/ejemplo/talleres/cupo/CupoPrincipioOperacionalTest.java | @Test | assertThat(cupos.disponibles(r)).contains(0);}}
+
+  <h3>La carrera, forzada con la evaluación bajo control</h3>
+  {{inc src/test/java/ejemplo/talleres/sincronizaciones/CompensacionEIdempotenciaTest.java | void carrera_elPrimeroEnEsperaConservaSuPuesto | .doesNotContain("EsperarSiAgotado");}}
+
+  <h3>¿Las pruebas detectan errores de verdad?</h3>
+  <p>Para descartar pruebas que pasan por casualidad, se introdujeron dos defectos a propósito y se volvió a correr la suite:</p>
+  <table>
+    <tr><th style="width:44%">Defecto introducido</th><th>Resultado</th></tr>
+    <tr><td>Se quita el bloqueo pesimista de <i>tomar</i>.</td><td><span class="ok">Detectado:</span> entran 50 de 50.</td></tr>
+    <tr><td>Se cambia en <code>Cupo.md</code> el rechazo <code>AGOTADO</code> por <code>SIN_LUGAR</code>, sin tocar el Java.</td><td><span class="ok">Detectado:</span> <code>ConformidadDeEspecificacionesTest</code> falla en «rechazos de Cupo.tomar».</td></tr>
+    <tr><td>Se quita la regla <code>RestituirSiNoSePromovio</code>.</td><td><span class="ok">Detectado:</span> falla <code>carrera_elPrimeroEnEsperaConservaSuPuesto</code>.</td></tr>
+    <tr><td>No existe la tarea de reenvío (la configuración original).</td><td><span class="ok">Detectado:</span> <code>ReenvioTest</code> falla: la regla nunca se vuelve a intentar.</td></tr>
+    <tr><td>El motor no registra las acciones que fallan.</td><td><span class="ok">Detectado:</span> fallan las 2 pruebas de <code>FallasTest</code>.</td></tr>
+    <tr><td>El motor dispara aunque la clave ya exista.</td><td><span class="ok">Detectado:</span> fallan las 3 pruebas de <code>CompensacionEIdempotenciaTest</code>: cada evaluación vuelve a disparar y el flujo supera el presupuesto de 500 ocurrencias.</td></tr>
+    <tr><td>Seis fallas de seguridad a la vez: <code>PublicarTaller</code> sin su «donde»; el adaptador acepta <code>solicitante</code> del cuerpo; una prueba deja de citar su control; una migración publicada se edita; la contraseña vuelve a tener valor por omisión; una consulta concatena texto.</td><td><span class="ok">Detectadas las seis</span>, cada una por su prueba: <code>PermisosPorReglasTest</code>, <code>IdentidadTest</code>, <code>AplicabilidadTest</code>, <code>MigracionesInmutablesTest</code>, <code>SinSecretosEnElRepositorioTest</code> y <code>CodificacionSeguraTest</code>.</td></tr>
+  </table>
+  <p>Además, las pruebas que describen defectos se escribieron <b>antes</b> de corregirlos y fallaron contra el código anterior: Beto
+  terminaba detrás de Dani, una ocurrencia evaluada dos veces promovía a dos personas, y Tomcat y las reglas corrían en hilos de plataforma.</p>
+
+  <h3>Cómo repetir la validación</h3>
+<pre><span class="c"># Requisitos: JDK 25, Docker en ejecución (Testcontainers descarga postgres:18) y Node 24</span>
+cd ejemplo-talleres
+npm install --no-save --prefix /tmp/sync-engine @mit-sdg/sync-engine@1.2.0
+node /tmp/sync-engine/node_modules/@mit-sdg/sync-engine/dist/command/main.js check-design design/concepts/*.md
+<span class="c"># Resultado obtenido: Design form check passed for 6 files.</span>
+<span class="c"># (el ejecutable declara «#!/usr/bin/env bun»: con npx falla si no hay Bun; con node funciona)</span>
+mvn verify
+<span class="c"># Resultado obtenido: Tests run: 97, Failures: 0, Errors: 0, Skipped: 0 · BugInstance size is 0 · BUILD SUCCESS</span>
+<span class="c"># SBOM CycloneDX con 98 componentes en target/bom.json</span>
+docker run --rm -v "$PWD/target:/sbom:ro" ghcr.io/google/osv-scanner:v2.7.1 scan source -L /sbom/bom.json
+<span class="c"># Resultado obtenido: No issues found</span>
+<span class="c"># En GitHub, .github/workflows/ejemplo-talleres.yml corre los tres pasos en cada cambio del ejemplo</span></pre>
+  <div class="caja clave">
+    <b class="t">Regla práctica</b>
+    El nombre de la prueba del principio operacional debe poder leerse en voz alta a alguien de producto y que lo reconozca como «así funciona».
+    Si no lo reconoce, el problema no está en la prueba: está en el concepto.
+  </div>
+</section>
+
+<!-- ============ 13 ============ -->
+<section class="capitulo">
+  <h2>13. Decisiones de arquitectura del ejemplo (ADR)</h2>
+  <p>Las decisiones del ejemplo están escritas como ADR en <code>ejemplo-talleres/docs/adr/</code>. Cada una dice qué se decidió, qué se descartó y,
+  sobre todo, <b>qué prueba la hace cumplir</b>: una decisión sin prueba es una intención.</p>
+  <table>
+    <tr><th style="width:7%">ADR</th><th>Decisión</th><th style="width:30%">Verificada por</th></tr>
+    <tr><td>0001</td><td>Un concepto por módulo (seis: Catalogo, Cupo, ListaDeEspera, Recordatorio, Web, Permiso), sin dependencias: ni entre conceptos ni con el motor.</td><td>ArquitecturaTest</td></tr>
+    <tr><td>0002</td><td>Un esquema PostgreSQL por módulo; sin claves foráneas ni SQL entre esquemas.</td><td>SqlNoCruzaEsquemasTest</td></tr>
+    <tr><td>0003</td><td>La especificación vive en <code>design/concepts/</code> con el formato de sync-engine y coincide con el código.</td><td>check-design, ConformidadDeEspecificacionesTest</td></tr>
+    <tr><td>0004</td><td>Los resultados son valores: un caso de éxito y un caso sin datos por cada rechazo, registrados como <code>{resultado, …}</code>.</td><td>Pruebas de conceptos y de reglas</td></tr>
+    <tr><td>0005</td><td>Las sincronizaciones son reglas declarativas que ejecuta un motor, después del commit, con validación al arrancar, lecturas con <code>reunir</code> y <code>sinFilas</code>, y reenvío de las evaluaciones fallidas.</td><td>SincronizacionesTest, LecturasTest, ReenvioTest</td></tr>
+    <tr><td>0006</td><td>Cada disparo tiene una clave de idempotencia en la misma transacción que su efecto.</td><td>CompensacionEIdempotenciaTest</td></tr>
+    <tr><td>0007</td><td>Toda acción queda registrada con su flujo y su procedencia, también si falla; todo pedido, escritura o lectura, entra por el concepto Web.</td><td>SincronizacionesTest, AdaptadorHttpTest, FallasTest</td></tr>
+    <tr><td>0008</td><td>Si una promoción no logra el lugar, otra regla compensa con la acción inversa.</td><td>CompensacionEIdempotenciaTest</td></tr>
+    <tr><td>0009</td><td>Capacidad y orden se deciden dentro de la acción dueña del estado.</td><td>CupoConcurrenciaTest</td></tr>
+    <tr><td>0010</td><td>Las migraciones van solo hacia adelante, numeradas por módulo, y una publicada no cambia.</td><td>MigracionesPorModuloTest, MigracionesInmutablesTest</td></tr>
+    <tr><td>0011</td><td>Todo el trabajo de la aplicación corre en hilos virtuales.</td><td>HilosVirtualesTest</td></tr>
+    <tr><td>0012</td><td>Estructura: conceptos sin dependencias, motor, composición declarativa, adaptador HTTP; una clase por concepto con JPA.</td><td>EstructuraDelCodigoTest</td></tr>
+    <tr><td>0013</td><td>Nombres que comparten el jar: clases, reglas, conceptos y migraciones.</td><td>EstructuraDelCodigoTest, validación del motor</td></tr>
+    <tr><td>0014</td><td>El desarrollo seguro (ISO/IEC 27001:2022, controles 8.25 a 8.34) se declara control por control, con su evidencia.</td><td>AplicabilidadTest y las pruebas de cada control (cap. 14)</td></tr>
+    <tr><td>0015</td><td>La identidad sale de un token verificado en el borde, y los permisos son un concepto que las reglas consultan.</td><td>IdentidadTest, PermisosPorReglasTest, PermisoPrincipioOperacionalTest</td></tr>
+    <tr><td>0016</td><td>El build analiza el código (SpotBugs con Find Security Bugs) y las dependencias (SBOM con OSV-Scanner), y se detiene ante un hallazgo.</td><td>mvn verify, job <code>dependencias</code> del CI</td></tr>
+  </table>
+  <div class="caja clave">
+    <b class="t">Cómo nacieron 0006 y 0008</b>
+    No salieron de una lista de buenas prácticas: salieron de revisar el ejemplo con dos preguntas: «¿qué pasa si el mismo evento llega dos
+    veces?» y «¿qué pasa en el intervalo entre una acción y su regla?». Cada pregunta se convirtió en una prueba que falló, y cada ADR es lo que
+    la hizo pasar. Es el camino que conviene repetir en un sistema propio.
+  </div>
+  <div class="caja alerta">
+    <b class="t">Lo que el ejemplo decidió no hacer</b>
+    Un usuario de base por esquema (descartado en 0002: rompería la transacción compartida de 0006), revertir en vez de compensar (0008), un
+    intérprete de reglas o especificaciones en un formato aparte (0003). Cada descarte tiene su motivo escrito en el ADR.
+  </div>
+</section>
+
+<!-- ============ 14 ============ -->
+<section class="capitulo">
+  <h2>14. Desarrollo seguro: los controles 8.25 a 8.34 de ISO/IEC 27001:2022</h2>
+  <p>ISO/IEC 27001 certifica el <b>sistema de gestión</b> de una organización, no un programa. Pero diez controles de su Anexo A, del 8.25 al
+  8.34, tratan del ciclo de vida del software, y para esos un repositorio sí puede dejar <b>evidencia verificable</b>. Este capítulo muestra
+  cómo lo hace el ejemplo. Los títulos de los controles son resúmenes propios: la norma tiene derechos de autor y su texto no se reproduce.</p>
+  <div class="caja clave">
+    <b class="t">La idea: un control sin prueba es una intención</b>
+    Es la misma regla de los ADR (cap. 13), llevada a la seguridad. La <b>declaración de aplicabilidad</b>
+    (<code>ejemplo-talleres/docs/seguridad/aplicabilidad.md</code>) tiene una fila por control: si aplica, cómo se cumple, qué ADR lo decide y
+    qué evidencia lo demuestra. <code>AplicabilidadTest</code> la verifica en cada build. Si una prueba nombrada desaparece, o deja de mencionar
+    su control, el build falla.
+  </div>
+
+  <h3>El ciclo y sus puertas (control 8.25)</h3>
+  <div class="diagrama compacto">
+    <pre class="mermaid">
+flowchart TD
+  A["1 · ADR y especificación<br/>8.26 · 8.27"] --> B["2 · Prueba que falla<br/>8.25"]
+  B --> C["3 · Código<br/>8.28"]
+  C --> D["4 · Pull request<br/>CODEOWNERS · plantilla<br/>8.30 · 8.32"]
+  D --> E{"5 · Puertas del CI · 8.29"}
+  E -->|check-design| F["especificaciones válidas"]
+  E -->|"mvn verify"| G["pruebas + AplicabilidadTest<br/>+ SpotBugs/Find Security Bugs<br/>+ SBOM"]
+  E -->|"OSV-Scanner"| H["sin vulnerabilidades conocidas"]
+  F & G & H --> I["6 · Integrar en main"]
+  classDef paso fill:#85BBF0,stroke:#1061B0,color:#10233A
+  classDef puerta fill:#138D90,stroke:#0b5f61,color:#fff
+  class A,B,C,D,I paso
+  class E,F,G,H puerta
+    </pre>
+    <div class="titulo">Un cambio no se integra con una puerta en rojo. Las tres corren igual en local que en el CI.</div>
+  </div>
+
+  <h3>Los diez controles y su evidencia</h3>
+  <table>
+    <tr><th style="width:8%">Control</th><th style="width:20%">Tema</th><th style="width:9%">Aplica</th><th>Evidencia en el repositorio</th></tr>
+    <tr><td>8.25</td><td>Ciclo de desarrollo seguro</td><td><span class="ok">Sí</span></td><td>ADR 0014 · <code>AplicabilidadTest</code> · CI con tres puertas</td></tr>
+    <tr><td>8.26</td><td>Requisitos de seguridad de la aplicación</td><td><span class="ok">Sí</span></td><td>Requisitos R1 a R7 · concepto <b>Permiso</b> · <code>IdentidadTest</code>, <code>PermisosPorReglasTest</code>, <code>FallasTest</code></td></tr>
+    <tr><td>8.27</td><td>Arquitectura y principios seguros</td><td><span class="ok">Sí</span></td><td>Conceptos independientes y un esquema por concepto (<code>ArquitecturaTest</code>, <code>SqlNoCruzaEsquemasTest</code>); denegar por omisión y falla cerrada (<code>IdentidadTest</code>)</td></tr>
+    <tr><td>8.28</td><td>Codificación segura</td><td><span class="ok">Sí</span></td><td><code>CodificacionSeguraTest</code> · SpotBugs con Find Security Bugs en <code>mvn verify</code></td></tr>
+    <tr><td>8.29</td><td>Pruebas de seguridad</td><td><span class="ok">Sí</span></td><td>Pruebas de seguridad por HTTP contra PostgreSQL real · análisis estático · SBOM revisado con OSV-Scanner · Dependabot</td></tr>
+    <tr><td>8.30</td><td>Desarrollo externalizado</td><td><span class="parcial">Parcial</span></td><td>Un aporte externo al repositorio público entra solo por PR: <code>CODEOWNERS</code>, plantilla de PR y las mismas puertas. La protección de <code>main</code> se configura en GitHub.</td></tr>
+    <tr><td>8.31</td><td>Separación de ambientes</td><td><span class="parcial">Parcial</span></td><td><code>SinSecretosEnElRepositorioTest</code>: ninguna credencial en el repositorio ni con valor por omisión. El ejemplo no define ambientes productivos.</td></tr>
+    <tr><td>8.32</td><td>Gestión de cambios</td><td><span class="ok">Sí</span></td><td>PR con su ADR y su prueba · <code>MigracionesInmutablesTest</code>: la huella de cada migración publicada</td></tr>
+    <tr><td>8.33</td><td>Información de prueba</td><td><span class="ok">Sí</span></td><td><code>DatosDePruebaSinteticosTest</code> · <code>IdentidadDePrueba</code>: una clave de firma nueva en cada corrida</td></tr>
+    <tr><td>8.34</td><td>Pruebas de auditoría</td><td><span class="no">No</span></td><td>No hay un sistema en operación que auditar: el ejemplo corre solo en bases efímeras. La declaración dice qué hacer si se despliega.</td></tr>
+  </table>
+
+  <h3>Requisitos de seguridad de la aplicación (control 8.26)</h3>
+  <p>El requisito que más pesaba era el primero: antes, el solicitante llegaba en una cabecera que nadie verificaba, y cualquiera podía
+  inscribir a otra persona. Cerrarlo pedía un concepto nuevo y una decisión (ADR 0015).</p>
+  <table>
+    <tr><th style="width:6%">R</th><th>Qué exige</th><th style="width:30%">Prueba</th></tr>
+    <tr><td>R1</td><td>Nadie actúa en nombre de otro: el solicitante sale de un token firmado y vigente.</td><td>IdentidadTest</td></tr>
+    <tr><td>R2</td><td>Publicar y otorgar permisos exige el permiso; sin él, 403 y no ocurre nada.</td><td>PermisosPorReglasTest</td></tr>
+    <tr><td>R3</td><td>Un secreto no se registra: el token no llega a <code>web.solicitud</code> ni a <code>motor.ocurrencia</code>.</td><td>IdentidadTest</td></tr>
+    <tr><td>R4</td><td>Denegar por omisión: 404 si ninguna regla atiende el pedido, 401 si lo atendería con identidad.</td><td>IdentidadTest, AdaptadorHttpTest</td></tr>
+    <tr><td>R5</td><td>Toda acción, también la fallida, queda registrada con su flujo y su procedencia.</td><td>FallasTest, SincronizacionesTest</td></tr>
+    <tr><td>R6</td><td>La base rechaza lo que el negocio no admite, aunque una regla lo pida.</td><td>FallasTest, PermisoPrincipioOperacionalTest</td></tr>
+    <tr><td>R7</td><td>Un error interno no se le muestra al cliente.</td><td>CodificacionSeguraTest</td></tr>
+  </table>
+
+  <h3>Quién: el token se verifica en el borde y no sigue viaje</h3>
+  <p>El adaptador HTTP verifica el token (firma, algoritmo y vigencia) y pone su sujeto como <code>solicitante</code>. Si el cliente intenta
+  mandar ese campo, o el método o la ruta, el pedido se rechaza. El token no entra al flujo, así que no queda en ningún registro.</p>
+  {{inc src/main/java/ejemplo/talleres/http/AdaptadorHttp.java | private ResponseEntity<Object> atender( | UUID flujo = UUID.randomUUID();}}
+
+  <h3>Qué: la autorización es una consulta del «donde»</h3>
+  <p><b>Permiso</b> es un concepto como los otros: no sabe quién es nadie ni qué significa cada permiso, y no depende de nada. Las reglas lo
+  consultan. Por eso quien lee la regla ve por qué una publicación no ocurrió, sin buscar un filtro escondido en otra parte.</p>
+  {{inc src/main/java/ejemplo/talleres/sincronizaciones/ReglasDeCatalogo.java | private static PatronDeAccion publicacionPedida() | .con("cuerpo", Map.of("error", "sin permiso", "permiso", PUBLICAR)));}}
+
+  <h3>Una prueba de seguridad, escrita antes que el código</h3>
+  {{inc src/test/java/ejemplo/talleres/http/IdentidadTest.java | void elCuerpoNoPuedeDeclararAlSolicitante() | assertThat(cupos.asignado(t, ana)).isFalse();}}
+
+  <h3>La declaración que se verifica sola</h3>
+  {{inc src/test/java/ejemplo/talleres/AplicabilidadTest.java | void cadaControlQueAplicaTieneAdrYEvidenciaQueExisten() | assertThat(problemas).isEmpty();}}
+
+  <h3>¿Las puertas detectan de verdad?</h3>
+  <table>
+    <tr><th style="width:44%">Falla, real o introducida a propósito</th><th>Resultado</th></tr>
+    <tr><td>Las pruebas de identidad, de secretos, de migraciones y de aplicabilidad, contra el código anterior.</td><td><span class="ok">Detectado:</span> 13 de 24 fallaban por la razón esperada (por ejemplo, la cabecera <code>X-Solicitante</code> todavía identificaba a cualquiera).</td></tr>
+    <tr><td>Seis fallas de seguridad introducidas a la vez en el código nuevo (detalle en el cap. 12).</td><td><span class="ok">Detectadas las seis</span>, cada una por la prueba de su control.</td></tr>
+    <tr><td>El primer análisis con SpotBugs y Find Security Bugs.</td><td><span class="ok">Detectado:</span> 6 hallazgos reales de estado mutable expuesto (<code>EI_EXPOSE_REP</code>) en <code>Registro</code> y <code>Respuesta</code>. Se corrigieron con copias de solo lectura.</td></tr>
+    <tr><td>Se agrega <code>log4j-core 2.14.1</code> a una copia del SBOM.</td><td><span class="ok">Detectado:</span> OSV-Scanner reporta 8 vulnerabilidades (una con CVSS 10.0) y sale con código 1. Con el SBOM real: 98 paquetes, ninguna.</td></tr>
+    <tr><td>Se pasa el <code>pom.xml</code> directo a OSV-Scanner.</td><td><span class="parcial">Puerta engañosa:</span> descarta las 16 dependencias porque no resuelve el BOM de Spring Boot, y dice «No issues found». Por eso se revisa el SBOM.</td></tr>
+  </table>
+  <div class="caja alerta">
+    <b class="t">Lo que esta evidencia no demuestra</b>
+    Los demás controles del Anexo A (personas, proveedores, instalaciones) son de la organización. Emitir tokens es trabajo de un proveedor de
+    identidad. Y la protección de la rama <code>main</code> es una configuración de GitHub: el repositorio la pide, pero no la puede probar.
+    Una declaración honesta dice estas cosas en lugar de esconderlas.
+  </div>
+</section>
+
+<!-- ============ 15 ============ -->
+<section class="capitulo">
+  <h2>15. Antipatrones y lista de chequeo</h2>
+  <table>
+    <tr><th style="width:30%">Antipatrón</th><th>Por qué duele</th><th style="width:30%">Corrección</th></tr>
+    <tr><td>El servicio de un concepto inyecta el servicio de otro</td><td>Acopla conceptos; la regla de negocio queda escondida en una llamada.</td><td>Publicar un evento y mover la regla a <code>sincronizaciones</code>.</td></tr>
+    <tr><td>Entidad JPA compartida entre módulos</td><td>Estado compartido: dos conceptos escriben la misma fila.</td><td>Cada concepto con su tabla y su esquema; compartir solo ids.</td></tr>
+    <tr><td>Clave foránea entre esquemas de conceptos</td><td>El concepto deja de poder reutilizarse sin el otro.</td><td>Id opaco; consistencia por sincronización.</td></tr>
+    <tr><td>Columna <code>estado</code> con valores de varios propósitos</td><td>Sobrecarga (cap. 6.1).</td><td>Separar conceptos; cada uno con su estado.</td></tr>
+    <tr><td>Sincronización con lógica compleja</td><td>Se vuelve un concepto escondido.</td><td>Si tiene estado propio, nómbralo como concepto.</td></tr>
+    <tr><td>Listener no idempotente</td><td>Duplicados al reintentar publicaciones.</td><td>Acciones idempotentes y resultados explícitos.</td></tr>
+    <tr><td>Resultado de negocio como excepción</td><td>El mapeo a la interfaz queda librado a un <code>@ExceptionHandler</code> lejano.</td><td>Tipo sellado y <code>switch</code> exhaustivo.</td></tr>
+  </table>
+
+  <h3>Lista de chequeo para revisar un diseño</h3>
+  <ol>
+    <li>¿Cada módulo tiene un propósito escrito en una frase, sin «y», y que cumpla los cuatro criterios del cap. 2?</li>
+    <li>¿Cada concepto tiene un principio operacional y una prueba con ese nombre?</li>
+    <li>¿Hay dos conceptos con el mismo propósito (redundancia)?</li>
+    <li>¿Hay reglas de negocio sin concepto que las contenga (<i>jobs</i>, <i>triggers</i>, <code>if</code> en controladores)?</li>
+    <li>¿<code>ApplicationModules.verify()</code> pasa sin excepciones permitidas «temporalmente»?</li>
+    <li>¿Algún esquema de PostgreSQL es leído o escrito por más de un módulo?</li>
+    <li>¿Cada sincronización respeta los principios operacionales de los conceptos que toca?</li>
+    <li>¿Las acciones que invocan las sincronizaciones son idempotentes?</li>
+    <li>¿El diagrama de dependencias de uso permite identificar un producto mínimo coherente?</li>
+    <li>¿Los nombres de conceptos y acciones en la interfaz coinciden con los del código (cap. 5)?</li>
+  </ol>
+</section>
+
+<!-- ============ 16 ============ -->
+<section class="capitulo">
+  <h2>16. Correspondencia con los capítulos del libro</h2>
+  <p>Esta guía <b>no cubre todo el libro</b>. La tabla muestra, capítulo por capítulo, qué se trata aquí y con qué profundidad. Los títulos
+  siguen la estructura de la edición de 2021 (puede variar en otras ediciones).</p>
+  <table>
+    <tr><th style="width:6%">Cap.</th><th style="width:30%">Tema del libro</th><th style="width:14%">Cobertura</th><th>Dónde y cómo</th></tr>
+    <tr><td>1</td><td>Por qué se escribió el libro</td><td><span class="parcial">Parcial</span></td><td>Cap. 1: la tesis y los tres niveles de diseño. Se omite la motivación personal y el contexto histórico.</td></tr>
+    <tr><td>2</td><td>Descubrir conceptos</td><td><span class="parcial">Parcial</span></td><td>Cap. 1 y 7: identificar conceptos en un dominio. No se reproducen los casos del libro.</td></tr>
+    <tr><td>3</td><td>Cómo ayudan los conceptos</td><td><span class="parcial">Parcial</span></td><td>Cap. 1 («por qué le importa a quien programa»), desde la ingeniería y no desde el producto.</td></tr>
+    <tr><td>4</td><td>Estructura de un concepto</td><td><span class="ok">Completa</span></td><td>Cap. 2, y llevada a código en los cap. 9 y 10.</td></tr>
+    <tr><td>5</td><td>Propósitos</td><td><span class="ok">Buena</span></td><td>Cap. 2: criterios para un buen propósito, con ejemplos propios.</td></tr>
+    <tr><td>6</td><td>Composición</td><td><span class="ok">Buena</span></td><td>Cap. 3 y 11: sincronizaciones y formas de componer, implementadas y probadas.</td></tr>
+    <tr><td>7</td><td>Dependencias</td><td><span class="ok">Buena</span></td><td>Cap. 4: diagrama de dependencias y subconjuntos viables.</td></tr>
+    <tr><td>8</td><td>Mapeo a la interfaz</td><td><span class="parcial">Parcial</span></td><td>Cap. 5: errores de mapeo con ejemplos propios. El libro analiza muchas interfaces reales; aquí no.</td></tr>
+    <tr><td>9</td><td>Especificidad</td><td><span class="ok">Buena</span></td><td>Cap. 6.1: sobrecarga, redundancia, conceptos y propósitos huérfanos.</td></tr>
+    <tr><td>10</td><td>Familiaridad</td><td><span class="parcial">Breve</span></td><td>Cap. 6.2.</td></tr>
+    <tr><td>11</td><td>Integridad</td><td><span class="parcial">Breve</span></td><td>Cap. 6.3 y 11.4, aplicada a una sincronización del ejemplo.</td></tr>
+    <tr><td>12</td><td>Preguntas para recordar</td><td><span class="parcial">Equivalente</span></td><td>Cap. 14: lista de chequeo propia, orientada a backend; no es la lista del libro.</td></tr>
+    <tr><td>—</td><td>Exploraciones y notas (cerca de la mitad del libro)</td><td><span class="no">No cubierta</span></td><td>Profundizaciones, casos de estudio, relación con otras disciplinas y referencias. Solo se leen en el libro.</td></tr>
+  </table>
+  <div class="caja alerta">
+    <b class="t">Lo que esta guía agrega y el libro no trae</b>
+    La implementación en Java, Spring y PostgreSQL (cap. 8 a 13) es propia: el libro es deliberadamente independiente de la tecnología y no
+    propone una arquitectura de código. Tampoco vienen del libro la idempotencia por disparo ni la compensación (esta última viene de las
+    <i>sagas</i>), ni el uso de hilos virtuales. La correspondencia «concepto = módulo de Modulith = esquema» es una decisión de esta guía, cercana
+    al patrón WYSIWID de Meng y Jackson (2025), y no una indicación del libro.
+  </div>
+</section>
+
+<!-- ============ 17 ============ -->
+<section class="capitulo">
+  <h2>17. Glosario y lecturas recomendadas</h2>
+  <table>
+    <tr><th style="width:26%">Término</th><th>Definición en esta guía</th></tr>
+    <tr><td>Concepto</td><td>Unidad de funcionalidad con propósito propio, estado, acciones y principio operacional; independiente de los demás.</td></tr>
+    <tr><td>Propósito</td><td>Necesidad del usuario que el concepto satisface; criterio para decidir si sobra o falta algo.</td></tr>
+    <tr><td>Principio operacional</td><td>Escenario típico que muestra cómo el concepto cumple su propósito.</td></tr>
+    <tr><td>Sincronización</td><td>Regla «cuando acción A, entonces acción B» que compone conceptos sin acoplarlos.</td></tr>
+    <tr><td>Dependencia de uso</td><td>Relación «X solo tiene sentido si existe Y» en una aplicación concreta.</td></tr>
+    <tr><td>Mapeo</td><td>Forma en que el estado y las acciones de un concepto aparecen en la interfaz.</td></tr>
+    <tr><td>Sobrecarga</td><td>Un concepto con más de un propósito.</td></tr>
+    <tr><td>Redundancia</td><td>Más de un concepto para el mismo propósito.</td></tr>
+    <tr><td>Integridad</td><td>Propiedad de una composición en la que ningún concepto viola su principio operacional.</td></tr>
+    <tr><td>Flujo (WYSIWID)</td><td>Cadena de acciones y sincronizaciones originada por un mismo estímulo.</td></tr>
+    <tr><td>Módulo de aplicación</td><td>En Spring Modulith, paquete de primer nivel con API pública y subpaquetes internos protegidos.</td></tr>
+  </table>
+  <h3>Lecturas</h3>
+  <ul>
+    <li>Daniel Jackson, <i>The Essence of Software: Why Concepts Matter for Great Design</i>, Princeton University Press, 2021. Fuente de
+    las ideas de los capítulos 1 a 6; esta guía no reemplaza su lectura.</li>
+    <li>Sitio del autor con material complementario: <b>essenceofsoftware.com</b>.</li>
+    <li>Eagon Meng y Daniel Jackson, <i>What You See Is What It Does: A Structural Pattern for Legible Software</i> (Onward! 2025).</li>
+    <li>Referencia de Spring Modulith 2.2 (<b>docs.spring.io/spring-modulith</b>) y de Spring Boot 4.2 (<b>docs.spring.io/spring-boot</b>).</li>
+    <li>Notas de versión de PostgreSQL 18 (<b>postgresql.org/docs/release/18.0</b>) y JEP de JDK 25 (<b>openjdk.org/projects/jdk/25</b>).</li>
+  </ul>
+</section>
+
+<script src="{{MERMAID}}"></script>
+<script>
+  mermaid.initialize({ startOnLoad: false, theme: 'base', securityLevel: 'loose',
+    themeVariables: { fontFamily: 'Segoe UI, Arial', fontSize: '13px', lineColor: '#5b6472' },
+    flowchart: { htmlLabels: true, curve: 'basis' } });
+  mermaid.run();
+</script>
+
+</body>
+</html>

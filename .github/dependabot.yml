@@ -1,0 +1,12 @@
+# Control 8.8 y 8.29 (ADR 0016 de ejemplo-talleres): propuestas semanales de versiones nuevas, que pasan por las mismas
+# puertas del CI que cualquier otro cambio.
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /ejemplo-talleres
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
