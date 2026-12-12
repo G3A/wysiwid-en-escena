@@ -1,0 +1,11 @@
+# Huellas SHA-256 de las migraciones publicadas (ADR 0010, control 8.32). Una línea por migración nueva:
+#   sha256sum <módulo>/V<n>__<nombre>.sql >> src/test/resources/migraciones.sha256
+8999b44b02cf0d13c0df8867538df9e1d1d9dd10f26a038c67636785bf93990d *catalogo/V1__catalogo.sql
+caad3d7b6c22e100fad62ddd5080685268185a4533b312fb2328609cd8d4ee3b *cupo/V1__cupo.sql
+b6e0066c6b3a41765855c16263092ba2ef9d4ef34af6ddd80d80b279cf57f6ef *espera/V1__espera.sql
+3905c168cdfad54f9ef0fa9d852af3dc0791bb33b7e41bf4b385303662a90193 *espera/V2__restituir.sql
+3910824a58f468d4a969b65a96af7de5df40053041a51530fb2b6da7149ccbf0 *motor/V1__motor.sql
+15a5633b520fd986cc0bd0a6da5cfc62c1dfc3139f92b90ac69df54d57b29cc2 *motor/V2__fallas.sql
+b17bcff45c82cc7a1198348e7f8f04f4643daa5080a923f05038e3ec95753184 *permiso/V1__permiso.sql
+feda79d76f3b5caf0fd9c6dfb425acd2a12bf8df533da197bcd8ce079603cbad *recordatorio/V1__recordatorio.sql
+cdba6bbf7c9ccd89dbe9494b4ca99db06f7efa81be867a8d5210d6cd143091ea *web/V1__web.sql

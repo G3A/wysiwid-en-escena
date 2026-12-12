@@ -1,0 +1,40 @@
+spring:
+  application:
+    name: talleres
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate   # Flyway es dueño del esquema; Hibernate solo verifica que los mapeos coincidan
+  threads:
+    virtual:
+      enabled: true      # ADR 0011: Tomcat, @Async (reglas) y el programador de tareas usan hilos virtuales
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/talleres}
+    username: ${DB_USER:talleres}
+    password: ${DB_PASSWORD}   # control 8.31: cada ambiente trae la suya; sin valor por omisión
+  modulith:
+    runtime:
+      flyway-enabled: true   # ADR 0013: cada módulo migra su esquema con su propio historial de versiones
+    events:
+      jdbc:
+        schema-initialization:
+          enabled: true
+      # ADR 0005: una evaluación que falla queda FAILED y el motor la reenvía (talleres.motor.reenvio).
+      # El monitor marca FAILED también las que quedaron atascadas por una caída, para que se reenvíen.
+      staleness:
+        published: PT2M     # publicada y nunca tomada (la aplicación cayó después del commit)
+        processing: PT5M    # tomada y nunca terminada (la aplicación cayó evaluando)
+      resubmission:
+        abandon-after-attempts: 5   # una falla que no es pasajera deja de reintentarse
+
+talleres:
+  motor:
+    reenvio:
+      intervalo: PT30S      # cada cuánto se reenvían las evaluaciones fallidas
+      edad-minima: PT30S    # solo las que fallaron hace al menos este tiempo
+  identidad:
+    # ADR 0015: clave HMAC (Base64, 256 bits o más) con que el proveedor de identidad firma los tokens. Sin ella la
+    # aplicación no arranca. Las pruebas generan una nueva en cada corrida (IdentidadDePrueba).
+    clave-hmac: ${TALLERES_IDENTIDAD_CLAVE_HMAC}
+    # Sujeto (UUID) al que el arranque le otorga «administrar-permisos». Vacío: no se otorga nada.
+    administrador-inicial: ${TALLERES_ADMINISTRADOR_INICIAL:}
