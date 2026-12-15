@@ -16,6 +16,7 @@ con el dueño del repo; si algo aquí contradice un pedido explícito del usuari
 | `ejemplo-talleres/docs/seguridad/aplicabilidad.md` | Declaración de aplicabilidad de ISO/IEC 27001:2022, controles 8.25 a 8.34, con su evidencia (ADR 0014). |
 | `ejemplo-talleres/design/concepts/` | Especificaciones de los 6 conceptos con el formato de sync-engine. |
 | `.github/workflows/ejemplo-talleres.yml` | CI: `check-design`, `mvn verify` (pruebas, SpotBugs, SBOM) y OSV-Scanner sobre el SBOM. |
+| `.github/workflows/gobernanza-ia.yml` | CI de `docs/gobernanza-ia/`: todas sus pruebas (Node, Chrome, Firefox y Docker); falla si se salta alguna. |
 | `.github/CODEOWNERS`, `.github/pull_request_template.md`, `.github/dependabot.yml` | Gobierno de cambios (controles 8.30 y 8.32) y actualizaciones de dependencias. |
 
 ## Reglas de idioma
@@ -70,6 +71,8 @@ con el dueño del repo; si algo aquí contradice un pedido explícito del usuari
   capítulos 9 a 12 y 14 se copia del proyecto con marcas `{{inc ruta | desde | hasta}}`; si cambias esas líneas, revisa que
   las marcas sigan encontrando su texto (`grep -c "{{inc" docs/fuente/guia.html` debe dar 0).
 - **Fines de línea LF**. En Windows, al editar con Python usa `open(..., newline='')`, o el archivo queda con CRLF.
+  `docs/gobernanza-ia/.gitattributes` fija LF también en el disco: con `core.autocrlf=true`, un `rebase` o un
+  `checkout` los sacaba con CRLF y sus pruebas dejaban de reconocer el árbol.
 - **Borrados en shell**: nunca `rm` con una variable sin proteger; usa `"${VAR:?}"/ruta`.
 - **Respuestas técnicas**: acompáñalas con un diagrama de flujo y el nivel C4 que corresponda, en Mermaid.
 

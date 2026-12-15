@@ -1,0 +1,5 @@
+# Fines de línea LF en el disco también en Windows (con core.autocrlf=true): el árbol, el visor y sus pruebas
+# los esperan. Ver «Fines de línea LF» en AGENTS.md.
+* text=auto eol=lf
+*.png binary
+*.zip binary

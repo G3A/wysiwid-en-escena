@@ -7,7 +7,7 @@ sin que lo pida).
 
 ## Para empezar la próxima sesión
 
-1. Corre las pruebas: `python -m unittest discover -s docs/gobernanza-ia/pruebas` debe dar **225, OK** (las del visor
+1. Corre las pruebas: `python -m unittest discover -s docs/gobernanza-ia/pruebas` debe dar **231, OK** (las del visor
    y del árbol necesitan Node; las del navegador, Chrome y Firefox; la de cosign, Docker; y las de cada uno se saltan
    si no está).
 2. Mira el estado del **pendiente 1** (el PR #2 de la rama `gobernanza-ia`): si sigue abierto, trabaja en esa rama
@@ -61,6 +61,14 @@ confirmar que la prueba la detecta; las referencias legales y normativas se veri
 agentes en paralelo cuando son varias) y lo que no se pudo leer se anota como tal.
 
 ## Historial
+
+- **15/12/2026 — CI de la carpeta**: `.github/workflows/gobernanza-ia.yml` corre toda la suite en cada PR o push que
+  toque `docs/gobernanza-ia/` o el flujo, con Node 24 y Python 3.13 fijos; Chrome, Firefox y Docker los trae el runner
+  de Ubuntu (según el README de la imagen 20261129). Falla si se salta alguna prueba: sin Node, `unittest` decía «OK
+  (skipped=111)». Probado el paso tal cual con `bash -eo pipefail`, sin Node (falla) y con todo (231, OK). Pruebas en
+  `CIDeLaCarpeta`. Hallazgo: el `rebase` que reescribió el autor sacó 17 archivos con CRLF (`core.autocrlf=true`) y
+  110 pruebas fallaron en local (lo commiteado seguía en LF); `docs/gobernanza-ia/.gitattributes` fija ahora
+  `eol=lf` y marca PNG y ZIP como binarios.
 
 - **15/12/2026 — pendiente 2, Rulesets**: en un repositorio público temporal (G3A/prueba-rulesets-rama, borrado al
   terminar), con un flujo mínimo de tres trabajos (`evidencias`, `secretos`, `dependencias`) y dos rulesets sobre la
@@ -381,7 +389,7 @@ siendo la 1.0 y el árbol no cita el borrador.
 ## Cómo validar
 
 ```bash
-python -m unittest discover -s docs/gobernanza-ia/pruebas          # 225 pruebas; las del visor y del árbol necesitan Node, las del navegador Chrome y Firefox
+python -m unittest discover -s docs/gobernanza-ia/pruebas          # 231 pruebas; las del visor y del árbol necesitan Node, las del navegador Chrome y Firefox
 python docs/gobernanza-ia/fuente/construir_recorrido.py --chrome "<chrome>" [--bash "<bash de Git en Windows>"]   # Docker en marcha
 ```
 
@@ -434,8 +442,8 @@ corren contra los dos (`ReglasDelVisor` hereda de ella).
 ## Pendiente
 
 1. **PR de la rama `gobernanza-ia`**: subida y con el PR #2 abierto hacia `main` el 15/12/2026, sin fusionar.
-   Fusionarlo lo decide el dueño. El flujo `ejemplo-talleres` solo corre si cambian `ejemplo-talleres/` o su archivo,
-   así que este PR no tiene checks en GitHub: la evidencia son las pruebas locales. Antes de subirla se reescribió el
+   Fusionarlo lo decide el dueño. Sus checks son los del flujo `gobernanza-ia` (`ejemplo-talleres` solo corre si
+   cambia `ejemplo-talleres/` o su archivo). Antes de subirla se reescribió el
    autor de los commits a la dirección noreply de GitHub (ver «Reglas de trabajo» en `AGENTS.md`). `__pycache__/`
    está en el `.gitignore`.
 2. **GitHub real**: hecho el 15/12/2026 (ver Historial), también con Rulesets. Sin probar: la protección en una

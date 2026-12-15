@@ -1,0 +1,38 @@
+# Pruebas de docs/gobernanza-ia: el árbol de decisión, el visor de auditoría, el recorrido y el paquete que exportan
+# (su verificador, sus flujos y sus plantillas). Necesitan Node (la lógica del árbol y del visor), Chrome y Firefox (las
+# páginas abiertas en un navegador real) y Docker (cosign); el runner de Ubuntu trae los navegadores y Docker.
+name: gobernanza-ia
+
+on:
+  push:
+    paths:
+      - "docs/gobernanza-ia/**"
+      - ".github/workflows/gobernanza-ia.yml"
+  pull_request:
+    paths:
+      - "docs/gobernanza-ia/**"
+      - ".github/workflows/gobernanza-ia.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    name: Pruebas de la gobernanza de la IA (Node, Chrome, Firefox y Docker)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      # Una prueba se salta si falta su herramienta. En el CI eso es una prueba que no corrió: si se salta alguna, falla.
+      - run: |
+          python -m unittest discover -s docs/gobernanza-ia/pruebas 2>&1 | tee salida.txt
+          if grep -q "skipped=" salida.txt; then
+            echo "::error::Se saltaron pruebas: falta una herramienta en el runner (ver salida.txt)."
+            exit 1
+          fi

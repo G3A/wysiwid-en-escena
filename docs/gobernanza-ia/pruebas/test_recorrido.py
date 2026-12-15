@@ -223,6 +223,52 @@ class CasosDeAtaqueEnElRecorrido(unittest.TestCase):
         self.assertNotIn("re.sub(", inicial)
 
 
+class CIDeLaCarpeta(unittest.TestCase):
+    """El flujo .github/workflows/gobernanza-ia.yml corre todas estas pruebas en cada PR que toque la carpeta. En el
+    CI, una prueba saltada es una prueba que no corrió: si faltara Node o un navegador, el check saldría verde sin haber
+    probado nada. Por eso el flujo falla si se salta alguna."""
+    RAIZ = CARPETA.parent.parent
+
+    def flujo(self):
+        ruta = self.RAIZ / ".github" / "workflows" / "gobernanza-ia.yml"
+        self.assertTrue(ruta.is_file(), "falta el flujo de CI de la carpeta")
+        return ruta.read_text(encoding="utf-8")
+
+    def test_corre_cuando_cambia_la_carpeta_o_el_flujo(self):
+        flujo = self.flujo()
+        for evento in ("pull_request", "push"):
+            bloque = re.search(rf"(?ms)^  {evento}:\n(.*?)(?=^  \S|^\S)", flujo).group(1)
+            self.assertIn('- "docs/gobernanza-ia/**"', bloque)
+            self.assertIn('- ".github/workflows/gobernanza-ia.yml"', bloque)
+
+    def test_solo_lee(self):
+        self.assertEqual(["contents:", "read"], re.search(r"(?ms)^permissions:\n(.*?)^\S", self.flujo()).group(1).split())
+        self.assertNotIn("secrets.", self.flujo())
+
+    def test_versiones_fijas_de_node_y_python(self):
+        flujo = self.flujo()
+        self.assertIn("uses: actions/setup-node@v7", flujo)
+        self.assertIn('node-version: "24"', flujo)
+        self.assertIn("uses: actions/setup-python@v7", flujo)
+        self.assertIn('python-version: "3.13"', flujo)
+
+    def test_corre_toda_la_suite_y_falla_si_se_salta_alguna(self):
+        flujo = self.flujo()
+        self.assertIn("python -m unittest discover -s docs/gobernanza-ia/pruebas", flujo)
+        self.assertIn('grep -q "skipped=" salida.txt', flujo)
+
+    def test_la_carpeta_fija_lf_tambien_en_el_disco(self):
+        # Con core.autocrlf=true (lo habitual en Windows), git saca los archivos con CRLF y el árbol, el visor y las
+        # pruebas dejan de reconocerse (pasó el 15/12/2026 después de un rebase). El .gitattributes lo impide.
+        atributos = (CARPETA / ".gitattributes").read_text(encoding="utf-8")
+        self.assertIn("* text=auto eol=lf", atributos)
+        for binario in ("*.png binary", "*.zip binary"):
+            self.assertIn(binario, atributos)
+
+    def test_agents_lo_menciona(self):
+        self.assertIn(".github/workflows/gobernanza-ia.yml", (self.RAIZ / "AGENTS.md").read_text(encoding="utf-8"))
+
+
 class MencionesEnLaRaizDelRepositorio(unittest.TestCase):
     """README.md y AGENTS.md mencionan el árbol, el visor y el recorrido con rutas que existen."""
     RAIZ = CARPETA.parent.parent
