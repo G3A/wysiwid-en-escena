@@ -13,8 +13,10 @@ Correr:  python -m unittest discover -s docs/gobernanza-ia/pruebas -v
 import hashlib
 import io
 import json
+import os
 import pathlib
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -598,6 +600,144 @@ class AutenticidadDelExpediente(unittest.TestCase):
 
     def test_el_visor_remite_a_la_atestacion(self):
         self.assertIn("gh attestation verify", VISOR.read_text(encoding="utf-8"))
+
+
+def seccion_de_auditoria():
+    html = HTML.read_text(encoding="utf-8")
+    inicio = html.index("## Para la auditoría")
+    return html[inicio:html.index("## Qué mira el auditor", inicio)]
+
+
+def trabajo(flujo, nombre):
+    m = re.search(rf"(?ms)^  {nombre}:\n(.*?)(?=^  \S|\Z)", flujo)
+    return m.group(1) if m else None
+
+
+class FirmaConClavePropia(unittest.TestCase):
+    """En un repositorio privado sin GitHub Enterprise Cloud no hay atestación: el flujo firma el expediente con cosign y
+    una clave propia, sin usar ningún servicio de Sigstore (ni Rekor, ni TUF, ni Fulcio). En un repositorio privado, el
+    registro público de transparencia guardaría para siempre que ese repositorio firmó algo. Fuentes: ayuda de cosign
+    v3.1.6 (sign-blob, verify-blob, signing-config create), README de sigstore/cosign-installer v4.1.4 y de
+    actions/download-artifact v8, y la documentación de GitHub sobre entornos, leídos el 15/12/2026.
+    """
+
+    def flujo(self):
+        return plantilla(".github/workflows/cumplimiento.yml")
+
+    def firmar(self):
+        cuerpo = trabajo(self.flujo(), "firmar")
+        self.assertIsNotNone(cuerpo, "el flujo no tiene el trabajo «firmar»")
+        return cuerpo
+
+    def test_firma_solo_main_en_repositorios_privados_tambien_si_falla(self):
+        cuerpo = self.firmar()
+        self.assertIn("needs: evidencias", cuerpo)
+        condicion = re.search(r"(?m)^    if: (.*)", cuerpo).group(1)
+        for parte in ("always()", "github.ref == 'refs/heads/main'", "github.event.repository.private",
+                      "needs.evidencias.outputs.huella != ''"):
+            self.assertIn(parte, condicion)
+        self.assertNotIn("!github.event.repository.private", condicion)   # el caso contrario es el de la atestación
+
+    def test_la_clave_solo_llega_al_trabajo_de_firma(self):
+        # El trabajo que corre el verificador (código del repositorio) no ve ningún secreto; el de firma no hace checkout.
+        flujo = self.flujo()
+        self.assertNotIn("secrets.", trabajo(flujo, "evidencias"))
+        self.assertIn("secrets.COSIGN_PRIVATE_KEY", self.firmar())
+        self.assertNotIn("actions/checkout", self.firmar())
+        self.assertEqual(re.search(r"(?ms)^    permissions:\n(.*?)^    \S", self.firmar()).group(1).split(),
+                         ["actions:", "read"])
+
+    def test_firma_los_mismos_bytes_que_se_subieron(self):
+        # download-artifact descomprime un ZIP «si lo detecta»: se baja tal cual y se compara con la huella que calculó
+        # el trabajo que lo generó. Si no coincide, no se firma.
+        flujo = self.flujo()
+        self.assertIn("huella: ${{ steps.huella.outputs.sha256 }}", trabajo(flujo, "evidencias"))
+        cuerpo = self.firmar()
+        self.assertIn("skip-decompress: true", cuerpo)
+        self.assertIn('echo "${{ needs.evidencias.outputs.huella }}  expediente-cumplimiento.zip" | sha256sum -c', cuerpo)
+        self.assertLess(cuerpo.index("sha256sum -c"), cuerpo.index("cosign sign-blob"))
+
+    def test_no_usa_ningun_servicio_de_sigstore(self):
+        cuerpo = self.firmar()
+        for opcion in ("--no-default-fulcio", "--no-default-rekor", "--no-default-oidc", "--no-default-tsa"):
+            self.assertIn(opcion, cuerpo)
+        firma = re.search(r"cosign sign-blob .*", cuerpo).group(0)
+        for parte in ("--key env://COSIGN_PRIVATE_KEY", "--signing-config sin-servicios.json",
+                      "--bundle expediente-cumplimiento.zip.sigstore.json"):
+            self.assertIn(parte, firma)
+        self.assertNotIn("id-token", cuerpo)
+
+    def test_cosign_con_version_fija(self):
+        cuerpo = self.firmar()
+        self.assertIn("uses: sigstore/cosign-installer@v4", cuerpo)
+        self.assertIn("cosign-release: v3.1.6", cuerpo)
+
+    def test_sin_clave_avisa_y_no_falla(self):
+        # Un repositorio privado que todavía no creó la clave no debe quedar con el CI en rojo en main.
+        cuerpo = self.firmar()
+        self.assertIn("HAY_CLAVE: ${{ secrets.COSIGN_PRIVATE_KEY != '' }}", cuerpo)
+        self.assertIn("if: env.HAY_CLAVE != 'true'", cuerpo)
+        self.assertIn("::warning::", cuerpo)
+        pasos = re.findall(r"(?m)^      - ", cuerpo)
+        self.assertEqual(len(pasos), cuerpo.count("if: env.HAY_CLAVE"), "cada paso debe depender de si hay clave")
+
+    def test_sube_la_firma_junto_al_expediente(self):
+        self.assertIn("path: expediente-cumplimiento.zip.sigstore.json", self.firmar())
+
+    def test_el_readme_explica_como_crear_la_clave_y_verificarla(self):
+        seccion = seccion_de_auditoria()
+        for texto in ("cosign generate-key-pair", "COSIGN_PRIVATE_KEY", "COSIGN_PASSWORD", "cosign.pub",
+                      "cosign verify-blob", "--insecure-ignore-tlog", "skip-decompress", "Settings > Environments"):
+            self.assertIn(texto, seccion)
+        # Lo que la firma no prueba, dicho con todas las letras.
+        for texto in ("no prueba la fecha", "cualquiera con permiso de escritura"):
+            self.assertIn(texto, seccion)
+
+    def test_el_visor_remite_tambien_a_la_firma(self):
+        self.assertIn("cosign verify-blob", VISOR.read_text(encoding="utf-8"))
+
+
+DOCKER = shutil.which("docker")
+
+
+@unittest.skipUnless(DOCKER, "hace falta Docker para correr cosign")
+class FirmaConClavePropiaEnCosign(unittest.TestCase):
+    """Corre con la imagen oficial de cosign, sin red, los comandos tal como están escritos en el flujo y en el README:
+    si alguien cambia uno por otro que necesita Sigstore, que no verifica o que no detecta un cambio, falla."""
+
+    def cosign(self, carpeta, linea, env=None):
+        version = re.search(r"cosign-release: (v[\d.]+)", plantilla(".github/workflows/cumplimiento.yml")).group(1)
+        argumentos = shlex.split(linea)
+        self.assertEqual("cosign", argumentos[0])
+        variables = [x for nombre in (env or {}) for x in ("-e", nombre)]
+        return subprocess.run([DOCKER, "run", "--rm", "--network", "none", *variables, "-v", f"{carpeta}:/w", "-w", "/w",
+                               f"ghcr.io/sigstore/cosign/cosign:{version}", *argumentos[1:]],
+                              capture_output=True, text=True, encoding="utf-8", errors="replace",
+                              env={**os.environ, **(env or {})}, timeout=300)
+
+    def test_los_comandos_del_flujo_y_del_readme_firman_y_verifican_sin_red(self):
+        firmar = trabajo(plantilla(".github/workflows/cumplimiento.yml"), "firmar")
+        comandos = re.findall(r"(?m)^\s+(cosign (?:signing-config|sign-blob) .*)$", firmar)
+        self.assertEqual(2, len(comandos))
+        verificar = re.search(r"(?m)^cosign verify-blob .*$", seccion_de_auditoria()).group(0)
+        with tempfile.TemporaryDirectory() as tmp:
+            carpeta = pathlib.Path(tmp)
+            (carpeta / "expediente-cumplimiento.zip").write_bytes(b"PK\x05\x06" + bytes(18))
+            clave = self.cosign(carpeta, "cosign generate-key-pair", {"COSIGN_PASSWORD": "prueba"})
+            self.assertEqual(0, clave.returncode, clave.stderr)
+            secretos = {"COSIGN_PRIVATE_KEY": (carpeta / "cosign.key").read_text(), "COSIGN_PASSWORD": "prueba"}
+            for comando in comandos:
+                r = self.cosign(carpeta, comando, secretos)
+                self.assertEqual(0, r.returncode, f"{comando}\n{r.stderr}")
+            (carpeta / "cosign.key").unlink()          # el auditor solo tiene la clave pública
+            r = self.cosign(carpeta, verificar)
+            self.assertEqual(0, r.returncode, r.stderr)
+            self.assertIn("Verified OK", r.stdout + r.stderr)
+            expediente = carpeta / "expediente-cumplimiento.zip"
+            expediente.write_bytes(expediente.read_bytes()[:-1] + b"\x01")   # un byte alterado
+            r = self.cosign(carpeta, verificar)
+            self.assertNotEqual(0, r.returncode)
+            self.assertIn("invalid signature", r.stderr)
 
 
 class ProteccionDeRamaProbadaEnGitHub(unittest.TestCase):

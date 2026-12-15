@@ -299,12 +299,18 @@ jobs:
       id-token: write
       attestations: write
       artifact-metadata: write
+    outputs:
+      huella: ${{ steps.huella.outputs.sha256 }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       - run: python cumplimiento/verificar_evidencias.py --expediente expediente-cumplimiento.zip
+      # La huella del expediente, para que el trabajo «firmar» compruebe que firma los mismos bytes.
+      - id: huella
+        if: always() && hashFiles('expediente-cumplimiento.zip') != ''
+        run: echo "sha256=$(sha256sum expediente-cumplimiento.zip | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
       # El expediente se guarda también cuando la verificación falla: el auditor necesita ver las dos cosas.
       # GitHub lo conserva 90 días como máximo (o lo que diga la configuración del repositorio): para la auditoría,
       # descárgalo y archívalo, o adjúntalo a una versión.
@@ -318,11 +324,55 @@ jobs:
       # Autenticidad: el manifiesto del expediente detecta cambios accidentales, no una falsificación. La atestación
       # (firmada con Sigstore) liga la huella del ZIP a este repositorio, este flujo, la rama y el commit; el auditor la
       # comprueba con «gh attestation verify». Solo en main (un PR no firma) y en repositorios públicos: en uno privado
-      # exige GitHub Enterprise Cloud; si lo tienes, quita «!github.event.repository.private».
+      # exige GitHub Enterprise Cloud; si lo tienes, quita «!github.event.repository.private» y borra el trabajo «firmar».
       - uses: actions/attest@v4
         if: always() && github.ref == 'refs/heads/main' && !github.event.repository.private && hashFiles('expediente-cumplimiento.zip') != ''
         with:
           subject-path: expediente-cumplimiento.zip
+
+  # En un repositorio privado (sin atestación) el expediente se firma con cosign y una clave propia. No usa ningún
+  # servicio de Sigstore: en un repositorio privado, el registro público guardaría para siempre que este repositorio
+  # firmó algo. Va en un trabajo aparte para que la clave no llegue al que corre código del repositorio. Sin la clave
+  # (secretos COSIGN_PRIVATE_KEY y COSIGN_PASSWORD) solo avisa. Cómo crearla y verificar: cumplimiento/README.md.
+  firmar:
+    needs: evidencias
+    if: always() && github.ref == 'refs/heads/main' && github.event.repository.private && needs.evidencias.outputs.huella != ''
+    runs-on: ubuntu-latest
+    # Con GitHub Pro, Team o Enterprise, guarda la clave en un entorno limitado a main y descomenta la línea:
+    # environment: firma-expediente
+    permissions:
+      actions: read
+    env:
+      HAY_CLAVE: ${{ secrets.COSIGN_PRIVATE_KEY != '' }}
+    steps:
+      - if: env.HAY_CLAVE != 'true'
+        run: echo "::warning::El expediente no se firmó; falta el secreto COSIGN_PRIVATE_KEY (ver cumplimiento/README.md)."
+      # Tal cual, sin descomprimir, y con la misma huella que calculó el trabajo anterior: si no coincide, no se firma.
+      - if: env.HAY_CLAVE == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: expediente-cumplimiento.zip
+          skip-decompress: true
+      - if: env.HAY_CLAVE == 'true'
+        run: echo "${{ needs.evidencias.outputs.huella }}  expediente-cumplimiento.zip" | sha256sum -c
+      - if: env.HAY_CLAVE == 'true'
+        uses: sigstore/cosign-installer@v4
+        with:
+          cosign-release: v3.1.6
+      - if: env.HAY_CLAVE == 'true'
+        env:
+          COSIGN_PRIVATE_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
+          COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
+        run: |
+          cosign signing-config create --no-default-fulcio --no-default-rekor --no-default-oidc --no-default-tsa --out sin-servicios.json
+          cosign sign-blob --key env://COSIGN_PRIVATE_KEY --signing-config sin-servicios.json --bundle expediente-cumplimiento.zip.sigstore.json --yes expediente-cumplimiento.zip
+      - if: env.HAY_CLAVE == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          path: expediente-cumplimiento.zip.sigstore.json
+          archive: false
+          if-no-files-found: error
+          retention-days: 90
 </script>
 <script type="text/plain" data-archivo=".github/workflows/seguridad-del-codigo.yml">
 # Puertas de seguridad del código (ISO/IEC 27001:2022, controles 8.28, 8.29 y 8.31). Cada una detiene el PR ante un
@@ -3173,8 +3223,47 @@ la protección de \`main\` (ver \`plantillas/github/proteger-rama.md\`): sin ell
 flujo y firmar otra cosa.
 
 Límite: en GitHub Free, Pro y Team las atestaciones solo funcionan en repositorios públicos; en uno privado exigen
-GitHub Enterprise Cloud. Sin ese plan, el flujo omite la firma y la autenticidad descansa en descargar el expediente
-directamente de la ejecución del CI.
+GitHub Enterprise Cloud. Sin ese plan, el flujo omite la atestación y, si hay clave, firma con cosign (siguiente
+apartado).
+
+### Repositorio privado: firma con una clave propia
+
+En un repositorio privado, el trabajo \`firmar\` del flujo \`cumplimiento\` firma el expediente en \`main\` con
+[cosign](https://github.com/sigstore/cosign) y una clave que solo tiene el repositorio. No usa ningún servicio de
+Sigstore: con la configuración por omisión, cosign anotaría la firma en un registro público y permanente, y en un
+repositorio privado eso diría al mundo que existe. Crea la clave una vez, fuera del repositorio (cosign v3.1.6 pide la
+contraseña):
+
+\`\`\`bash
+cosign generate-key-pair
+gh secret set COSIGN_PRIVATE_KEY < cosign.key
+gh secret set COSIGN_PASSWORD
+\`\`\`
+
+Guarda \`cosign.key\` y su contraseña en el gestor de secretos de la organización y bórrala del equipo. Versiona
+\`cosign.pub\` en \`cumplimiento/cosign.pub\` y entrega su huella (\`sha256sum cosign.pub\`) al auditor por otro medio,
+al comenzar la auditoría: si la clave pública cambia en el repositorio, la huella ya no coincide. Mientras no existan
+los secretos, el trabajo solo avisa.
+
+El auditor descarga dos artefactos de la ejecución, el expediente y su firma \`expediente-cumplimiento.zip.sigstore.json\`
+(con la API, como arriba: el \`skip-decompress\` del flujo evita el mismo problema dentro del CI), y verifica:
+
+\`\`\`bash
+cosign verify-blob --key cosign.pub --bundle expediente-cumplimiento.zip.sigstore.json --insecure-ignore-tlog expediente-cumplimiento.zip
+\`\`\`
+
+\`--insecure-ignore-tlog\` es necesario porque la firma no está en el registro público, y cosign lo advierte. Debe
+responder \`Verified OK\`; con un byte cambiado, o con otra clave, falla. El commit es el que figura en
+\`expediente.json\`, dentro del ZIP firmado. Lo que esta firma no prueba, a diferencia de la atestación:
+
+- **Quién la hizo**: prueba que la hizo quien tiene la clave, no que saliera de este flujo en \`main\`. Un secreto del
+  repositorio llega a cualquier rama, así que cualquiera con permiso de escritura podría cambiar el flujo y firmar otra
+  cosa. Con GitHub Pro, Team o Enterprise, guarda los dos secretos en un entorno (Settings > Environments) que solo
+  acepte \`main\` y descomenta \`environment: firma-expediente\` en el flujo; en Free, los entornos de un repositorio
+  privado no existen.
+- **Cuándo**: sin registro ni sello de tiempo, la firma no prueba la fecha. La fecha la da la ejecución del CI.
+- **Si la clave se filtra**, quien la tenga puede firmar lo que quiera: crea una clave nueva, cambia los secretos y
+  \`cosign.pub\`, y avisa al auditor de la huella nueva.
 
 ## Qué mira el auditor
 

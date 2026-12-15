@@ -563,7 +563,7 @@ function dibujar() {
       alertas.push(`<div class="alerta mal"><b>El contenido no coincide con el manifiesto del expediente.</b> Alguien lo modificó después de generarlo.<ul>${
         [...it.distintos.map(r => "Distinto: " + r), ...it.faltan.map(r => "Falta: " + r), ...it.sobran.map(r => "No está en el manifiesto: " + r)].map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`);
     } else {
-      alertas.push('<div class="alerta bien">Los archivos coinciden con el manifiesto del expediente. Esto descarta cambios accidentales, no una falsificación. Para confirmar que el ZIP es el que generó el CI, verifica su atestación con <code>gh attestation verify</code> (ver «Autenticidad» en <code>cumplimiento/README.md</code>).</div>');
+      alertas.push('<div class="alerta bien">Los archivos coinciden con el manifiesto del expediente. Esto descarta cambios accidentales, no una falsificación. Para confirmar que el ZIP es el que generó el CI, verifica su atestación con <code>gh attestation verify</code> o, en un repositorio privado, su firma con <code>cosign verify-blob</code> (ver «Autenticidad» en <code>cumplimiento/README.md</code>).</div>');
     }
   }
   if (m && m.cambios_sin_commit) alertas.push('<div class="alerta ojo"><b>Se generó con cambios sin commit.</b> El contenido no corresponde exactamente al commit indicado.</div>');

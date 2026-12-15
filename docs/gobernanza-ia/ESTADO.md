@@ -7,8 +7,9 @@ sin que lo pida).
 
 ## Para empezar la próxima sesión
 
-1. Corre las pruebas: `python -m unittest discover -s docs/gobernanza-ia/pruebas` debe dar **208, OK** (las del visor
-   y del árbol necesitan Node; las del navegador, Chrome y Firefox, y las de cada uno se saltan si no está).
+1. Corre las pruebas: `python -m unittest discover -s docs/gobernanza-ia/pruebas` debe dar **218, OK** (las del visor
+   y del árbol necesitan Node; las del navegador, Chrome y Firefox; la de cosign, Docker; y las de cada uno se saltan
+   si no está).
 2. Pregunta al dueño por el **pendiente 1** (si se hace push de la rama `gobernanza-ia` y se abre el PR): solo él lo
    decide. Trabaja en esa rama (`git switch gobernanza-ia`) y haz commit solo si él lo pide. Las capturas y los ZIP de
    ejemplo se regeneraron por última vez el 15/12/2026.
@@ -26,7 +27,8 @@ sin que lo pida).
      eligió el 15/12/2026 solo el modelo simulado: pregúntale antes);
    - probar Rulesets como alternativa a la protección clásica de rama, en un repositorio temporal (pendiente 2; pide
      permiso antes de crearlo);
-   - firma del expediente en repositorios privados sin Enterprise Cloud, con cosign y clave propia (pendiente 3).
+   - probar el trabajo `firmar` (cosign) en GitHub real, en un repositorio privado temporal (pendiente 3; pide permiso
+     antes de crearlo).
 5. Si pasaron semanas, revisa primero las leyes que cambian rápido (ver el pendiente 5): el proyecto de IA de Chile, el
    PL 2338 de Brasil, el PL 025 de Colombia, el litigio de Colorado y la publicación del Ómnibus IV en el DOUE. Cada
    corrección, con su prueba en `LeyesPorPais` o `TextoVigenteDelRGPD`, y el recorrido regenerado si cambia p02 o p03.
@@ -60,6 +62,22 @@ confirmar que la prueba la detecta; las referencias legales y normativas se veri
 agentes en paralelo cuando son varias) y lo que no se pudo leer se anota como tal.
 
 ## Historial
+
+- **15/12/2026 — pendiente 3, firma en repositorios privados**: el flujo `cumplimiento` tiene un trabajo `firmar`
+  (solo en `main` de un repositorio privado, también si la verificación falla) que firma el expediente con cosign
+  v3.1.6 (`sigstore/cosign-installer@v4`, v4.1.4, que por omisión instala la v3.1.5) y una clave propia en los secretos
+  `COSIGN_PRIVATE_KEY` y `COSIGN_PASSWORD`; sin ellos, solo avisa. Hallazgo: en cosign v3 ya no existe
+  `--tlog-upload=false`, y `sign-blob --key` igual consulta TUF y por omisión anota en Rekor (comprobado sin red: falla
+  al buscar `tuf-repo-cdn.sigstore.dev`). Con un signing config sin servicios (`signing-config create --no-default-*`)
+  firma sin red y el bundle no trae el nombre del repositorio; para verificar hace falta `--insecure-ignore-tlog`.
+  El trabajo no hace checkout, solo tiene `actions: read`, baja el ZIP con `skip-decompress: true` y comprueba su
+  huella contra la que calculó `evidencias` antes de firmar; la clave no llega al trabajo que corre el verificador.
+  `environment: firma-expediente` va comentado: según la documentación de GitHub, los entornos de un repositorio
+  privado exigen Pro, Team o Enterprise. El README del paquete dice cómo crear la clave, entregar la huella de
+  `cosign.pub` al auditor y verificar, y lo que la firma no prueba (quién, cuándo, una clave filtrada). El visor nombra
+  también `cosign verify-blob`. Pruebas en `FirmaConClavePropia` y `FirmaConClavePropiaEnCosign`, que corre con la
+  imagen oficial y sin red los comandos tal como están en el flujo y en el README. Fallas introducidas a propósito
+  (sin `--signing-config`; sin `--insecure-ignore-tlog`) detectadas; la segunda, solo por la prueba con cosign.
 
 - **15/12/2026 — pendiente 9, filtro «Vencidas»**: el visor tiene un filtro «Vencidas» (problema con clave `vencida`)
   entre «Con errores» y «Vencen pronto». Una vencida sigue también en «Con errores», porque es error del CI. La prueba
@@ -221,7 +239,7 @@ agentes en paralelo cuando son varias) y lo que no se pudo leer se anota como ta
 | `visor-auditoria.html` | Visor de solo lectura para el auditor: abre el expediente (.zip), una carpeta del repo o el paquete del árbol. Integridad contra el manifiesto, fecha de auditoría elegible, estado por control (con su pilar), filtros por estado y por pilar, ver documentos con su huella, notas y conclusiones exportables (.md, .json). CSP sin red. El núcleo (ZIP + reglas) está en `<script id="nucleo">`, sin DOM. |
 | `recorrido.html` + `recorrido/` | Recorrido de 32 pasos en 4 actos (decidir, implementar, repositorio y CI, auditar) con capturas y salidas reales de terminal. `recorrido/paquete-ejemplo.zip` y `recorrido/expediente-ejemplo.zip` son los del ejemplo. |
 | `fuente/` | Regenera el recorrido: `construir_recorrido.py`, `arnes.js`, `llenar_modelo_amenazas.py`, `recorrido.sh`, `recorrido.plantilla.html`. Ver `fuente/README.md`. |
-| `pruebas/` | `test_verificar_evidencias.py` (98 pruebas), `correr_visor.mjs` (ejecuta el núcleo del visor con Node), `test_arbol.py` (58 pruebas de la lógica del árbol, incluidas las del texto vigente del Reglamento de IA, del RGPD, de las leyes por país, de las referencias ISO y de los pilares), `correr_arbol.mjs` (ejecuta el script principal del árbol con Node, sin navegador) `test_casos_ataque.py` (12 pruebas: la plantilla de casos de ataque contra asistentes con un defecto cada uno), `test_recorrido.py` (24 pruebas del recorrido ya generado: el paso del control ineficaz, el expediente de ejemplo, los pasos de seguridad de la IA, las evidencias registradas en el árbol (pasos 16, 24, 25 y 26) y las menciones en `README.md` y `AGENTS.md`) y `test_navegador.py` (16 pruebas: las mismas 8 en Chrome y en Firefox sin interfaz; dibuja cada plan y cada pregunta de su subárbol en 6 escenarios buscando excepciones y HTML a la vista, el filtro por pilar de la lista de planes, el formulario de evidencias, los estados del visor con un expediente normal y uno ZIP64, la vista de un documento y la apertura de una carpeta; busca los navegadores en `CHROME` y `FIREFOX`, el PATH o su ruta habitual, y se salta el que no encuentra). |
+| `pruebas/` | `test_verificar_evidencias.py` (108 pruebas), `correr_visor.mjs` (ejecuta el núcleo del visor con Node), `test_arbol.py` (58 pruebas de la lógica del árbol, incluidas las del texto vigente del Reglamento de IA, del RGPD, de las leyes por país, de las referencias ISO y de los pilares), `correr_arbol.mjs` (ejecuta el script principal del árbol con Node, sin navegador) `test_casos_ataque.py` (12 pruebas: la plantilla de casos de ataque contra asistentes con un defecto cada uno), `test_recorrido.py` (24 pruebas del recorrido ya generado: el paso del control ineficaz, el expediente de ejemplo, los pasos de seguridad de la IA, las evidencias registradas en el árbol (pasos 16, 24, 25 y 26) y las menciones en `README.md` y `AGENTS.md`) y `test_navegador.py` (16 pruebas: las mismas 8 en Chrome y en Firefox sin interfaz; dibuja cada plan y cada pregunta de su subárbol en 6 escenarios buscando excepciones y HTML a la vista, el filtro por pilar de la lista de planes, el formulario de evidencias, los estados del visor con un expediente normal y uno ZIP64, la vista de un documento y la apertura de una carpeta; busca los navegadores en `CHROME` y `FIREFOX`, el PATH o su ruta habitual, y se salta el que no encuentra). |
 
 El paquete que genera el árbol incluye: `cumplimiento/evidencias.json`, `cumplimiento/verificar_evidencias.py`
 (solo biblioteca estándar; opción `--expediente`), `cumplimiento/documentos/.gitattributes` (`* -text`, para que git no
@@ -349,7 +367,7 @@ siendo la 1.0 y el árbol no cita el borrador.
 ## Cómo validar
 
 ```bash
-python -m unittest discover -s docs/gobernanza-ia/pruebas          # 208 pruebas; las del visor y del árbol necesitan Node, las del navegador Chrome y Firefox
+python -m unittest discover -s docs/gobernanza-ia/pruebas          # 218 pruebas; las del visor y del árbol necesitan Node, las del navegador Chrome y Firefox
 python docs/gobernanza-ia/fuente/construir_recorrido.py --chrome "<chrome>" [--bash "<bash de Git en Windows>"]   # Docker en marcha
 ```
 
@@ -405,8 +423,10 @@ corren contra los dos (`ReglasDelVisor` hereda de ella).
    si se sube y se abre el PR hacia `main`. `__pycache__/` está en el `.gitignore`.
 2. **GitHub real**: hecho el 15/12/2026 (ver Historial). Sin probar: Rulesets (la alternativa a la protección clásica)
    y la protección en una organización con equipos en CODEOWNERS.
-3. **Autenticidad del expediente**: hecho el 15/12/2026 (ver Historial). Sin resolver: en repositorios privados sin
-   Enterprise Cloud no hay firma (alternativa no probada: cosign con clave propia); el visor no verifica la atestación
+3. **Autenticidad del expediente**: hecho el 15/12/2026 (ver Historial), con la firma por cosign para repositorios
+   privados. Sin probar en GitHub real: el trabajo `firmar` (solo se probaron sus comandos con cosign en Docker); en
+   particular, que `download-artifact` con `skip-decompress` deje el ZIP intacto, y qué pasa con `environment:` en un
+   repositorio privado con Free (por eso va comentado). El visor no verifica la atestación ni la firma
    por sí mismo (sin red no puede); no se probó la descarga desde la interfaz web ni la verificación sin conexión
    (`--bundle`).
 4. **Visor**: hecho el 15/12/2026 (ver Historial). Sin probar: Safari (solo con los datos de MDN; nadie lo abrió) y
