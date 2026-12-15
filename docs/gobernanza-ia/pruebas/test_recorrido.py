@@ -149,9 +149,21 @@ class EvidenciasRegistradasEnElArbol(unittest.TestCase):
         self.assertEqual((HOY, proxima), (e["fecha"], e["revisar_antes_de"]))
         self.assertEqual(e["notas"], "Asistente de clientes (modelo de un proveedor con RAG).")
 
-    def test_la_terminal_solo_edita_el_json_para_la_prueba_de_eficacia(self):
+    def test_la_terminal_nunca_edita_el_registro(self):
         guion = (FUENTE / "recorrido.sh").read_text(encoding="utf-8")
-        self.assertEqual(1, guion.count("json.dump("), "solo la prueba de eficacia (pasos 25 y 26) edita el JSON")
+        self.assertNotIn("json.dump(", guion, "toda evidencia se registra en el árbol y llega con el paquete reexportado")
+
+    def test_los_pasos_25_y_26_traen_el_registro_del_paquete_reexportado(self):
+        for n, paquete in ((25, "paquete-ineficaz.zip"), (26, "paquete-eficaz.zip")):
+            with self.subTest(paso=n):
+                self.assertIn(paquete, paso(n))
+                self.assertNotIn("editando <code>evidencias.json</code>", paso(n))
+
+    def test_la_prueba_de_eficacia_registrada_en_el_arbol_llega_al_expediente(self):
+        e = self.evidencia("eficacia", "prueba-eficacia")
+        self.assertEqual(("eficaz", "Auditoría interna", "Líder técnico"), (e["resultado"], e["verificado_por"], e["responsable"]))
+        self.assertEqual((HOY, "2027-03-12"), (e["fecha"], e["revisar_antes_de"]), "una prueba de eficacia vence a los 3 meses")
+        self.assertEqual("Control crítico: escáner de secretos en el CI.", e["notas"])
 
 
 class MencionesEnLaRaizDelRepositorio(unittest.TestCase):

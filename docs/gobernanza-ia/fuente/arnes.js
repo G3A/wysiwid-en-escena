@@ -1,7 +1,7 @@
 // Arnés del recorrido: deja arbol-de-decision.html en el estado de cada paso, según el fragmento de la URL (#p01…#p15,
-// #zip, #zip-renovado, #zip-amenazas). Lo inyecta construir_recorrido.py; no forma parte de la página publicada.
+// #zip y los paquetes que se vuelven a exportar: #zip-renovado, #zip-amenazas, #zip-ineficaz y #zip-eficaz). Lo inyecta construir_recorrido.py; no forma parte de la página publicada.
 // Las huellas SHA-256 son las de los documentos de ejemplo que crea recorrido.sh: si cambias su texto, cámbialas aquí.
-// #p15 y #zip-amenazas llevan después de «:» el modelo de amenazas terminado, en base64url (su huella la calcula el árbol).
+// #p15 y los paquetes desde #zip-amenazas llevan después de «:» el modelo de amenazas terminado, en base64url (su huella la calcula el árbol).
 
 window.HOY_PRUEBA = "2026-12-12";
 (function () {
@@ -91,6 +91,16 @@ window.HOY_PRUEBA = "2026-12-12";
     f.requestSubmit();
     if (!estado.evidencias[id]?.sha256) throw new Error("el formulario no guardó el modelo de amenazas");
   };
+  // Pasos 25 y 26: la prueba de eficacia del escáner de secretos, primero ineficaz y después, sobre la misma tarea
+  // («Ver o renovar evidencia»), eficaz. La verifica alguien distinto del responsable del control.
+  const registrarEficacia = resultado => {
+    const id = tarea("eficacia", "como"), f = formulario("eficacia", id);
+    Object.entries({ tipo: "prueba-eficacia", ubicacion: "cumplimiento/documentos/prueba-eficacia-secretos.md", responsable: "Líder técnico",
+      verificado_por: "Auditoría interna", resultado, notas: "Control crítico: escáner de secretos en el CI." }).forEach(([k, v]) => { f[k].value = v; });
+    f.requestSubmit();
+    if (estado.evidencias[id]?.resultado !== resultado) throw new Error("el formulario no guardó la prueba de eficacia " + resultado);
+    return id;
+  };
   const exportar = async () => {
     const buf = new Uint8Array(await zip(archivosPaquete()).arrayBuffer());
     let bin = ""; for (const b of buf) bin += String.fromCharCode(b);
@@ -139,12 +149,7 @@ window.HOY_PRUEBA = "2026-12-12";
       const ef = sub("eficacia").r;
       Object.assign(ef, { frecuencia: "trimestral", independencia: "otraArea" });   // como en la historia: Auditoría interna, cada 3 meses
       for (const n of PLANES.eficacia.arbol) if (!(n.id in ef) && subAplica(n, ef, aplicables())) ef[n.id] = n.tipo === "varios" ? [n.ops[0].v] : n.ops[0].v;
-      const id = tarea("eficacia", "como"); estado.abierta = id; dibujar();
-      const f = document.querySelector("form.form-ev");
-      Object.entries({ tipo: "prueba-eficacia", ubicacion: "cumplimiento/documentos/prueba-eficacia-secretos.md", responsable: "Líder técnico",
-        verificado_por: "Auditoría interna", resultado: "ineficaz" }).forEach(([k, v]) => { f[k].value = v; });
-      f.requestSubmit();
-      if (estado.evidencias[id]?.resultado !== "ineficaz") throw new Error("el formulario no guardó la prueba de eficacia");
+      const id = registrarEficacia("ineficaz");
       ocultar("header", "main", ".ruta-cab", ".intro"); soloDecisiones(id); break;
     }
     case "p14": {
@@ -158,5 +163,10 @@ window.HOY_PRUEBA = "2026-12-12";
     case "zip": conTodo(); dibujar(); enSerie(exportar); break;
     case "zip-renovado": conTodo(); renovar(); enSerie(exportar); break;
     case "zip-amenazas": enSerie(async () => { conTodo(); renovar(); await registrarAmenazas(); await exportar(); }); break;
+    case "zip-ineficaz": case "zip-eficaz": enSerie(async () => {
+      conTodo(); renovar(); await registrarAmenazas(); registrarEficacia("ineficaz");
+      if (paso === "zip-eficaz") registrarEficacia("eficaz");
+      await exportar();
+    }); break;
   }
 })();

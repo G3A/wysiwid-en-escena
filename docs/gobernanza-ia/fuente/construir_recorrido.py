@@ -8,8 +8,8 @@ Hace, en orden:
   1. Arma una copia de arbol-de-decision.html con arnes.js inyectado (en una carpeta temporal).
   2. Exporta el paquete de cumplimiento (.zip) que genera la página y llena el modelo de amenazas con su plantilla.
   3. Por cada paso del navegador, comprueba que no haya errores de JavaScript y toma la captura.
-  4. Exporta otra vez el paquete después de registrar en el árbol la renovación (paso 16) y el modelo de amenazas
-     (paso 24), y corre recorrido.sh con los tres paquetes (git, unzip, python y Docker); guarda la salida de cada comando.
+  4. Exporta otra vez el paquete después de registrar en el árbol la renovación (paso 16), el modelo de amenazas
+     (paso 24) y la prueba de eficacia (pasos 25 y 26), y corre recorrido.sh con esos paquetes (git, unzip, python y Docker); guarda la salida de cada comando.
   5. Abre en visor-auditoria.html el expediente que generó recorrido.sh (y una copia alterada) y toma sus capturas.
   6. Escribe recorrido.html y guarda el paquete y el expediente del ejemplo en recorrido/.
 
@@ -45,7 +45,7 @@ VENTANAS_VISOR = {"v1": (1400, 1750), "v2": (1400, 1000), "v3": (1400, 1050)}
 VENTANAS = {"p01": (1400, 1000), "p02": (1400, 1000), "p03": (1400, 1500), "p04": (1400, 1250), "p05": (1400, 1250),
             "p06": (1400, 1500), "p07": (1400, 1000), "p08": (1400, 1450), "p09": (1400, 1150), "p10": (1400, 800),
             "p11": (1400, 1500), "p12": (1400, 1600), "p13": (1400, 900), "p14": (1400, 800), "p15": (1400, 1450)}
-CON_MODELO = {"p15", "zip-amenazas"}   # pasos del arnés que reciben el modelo de amenazas terminado
+CON_MODELO = {"p15", "zip-amenazas", "zip-ineficaz", "zip-eficaz"}   # pasos del arnés que reciben el modelo de amenazas terminado
 AMENAZAS = "cumplimiento/plantillas/modelo-amenazas-ia.md"
 
 
@@ -315,11 +315,14 @@ PASOS = [
      "CI falla: <b>cumplir no es asegurar</b>. Un control ineficaz tampoco cuenta como cubierto, y la prueba la "
      "verifica alguien distinto del responsable del control (el verificador rechaza que sea la misma persona). En el "
      "árbol, la prueba se registra en el mismo formulario y la tarea queda <b>«Control ineficaz: corrígelo»</b>, sin "
-     "contar como hecha.",
+     "contar como hecha; luego vuelves a exportar el paquete (aquí, <code>paquete-ineficaz.zip</code>) y copias el "
+     "registro, como en el paso 16.",
      captura("p13", "Tarea de eficacia marcada como control ineficaz en el árbol")
      + term("t12", "Terminal · salida sin las líneas AVISO")),
     ("repositorio", "Corriges el control y vuelves a probarlo",
-     "El check de gitleaks pasa a ser obligatorio y Auditoría interna repite la misma prueba.",
+     "El check de gitleaks pasa a ser obligatorio y Auditoría interna repite la misma prueba. En el árbol pulsas "
+     "«Ver o renovar evidencia» en la misma tarea, cambias el resultado a <b>eficaz</b> y vuelves a exportar el "
+     "paquete (aquí, <code>paquete-eficaz.zip</code>).",
      "El PR queda bloqueado y la prueba se registra como <b>eficaz</b>; el CI vuelve a verde. El documento conserva "
      "las dos pruebas, la que falló y la que pasó. Una prueba de eficacia vence a los 3 meses: el CI pedirá la "
      "siguiente.",
@@ -421,7 +424,7 @@ def main():
             chrome(a.chrome, tmp, f"{url}#{fragmento(paso)}", f"--window-size={ancho},{alto}",
                    f"--screenshot={CAPTURAS / (paso + '.png')}")
             print("captura", paso)
-        for paso in ("zip-renovado", "zip-amenazas"):   # el paquete que se vuelve a exportar en los pasos 16 y 24
+        for paso in ("zip-renovado", "zip-amenazas", "zip-ineficaz", "zip-eficaz"):   # reexportados en los pasos 16, 24, 25 y 26
             (tmp / f"paquete-{paso[4:]}.zip").write_bytes(exportar(a.chrome, tmp, f"{url}#{fragmento(paso)}"))
         subprocess.run([a.bash, str(FUENTE / "recorrido.sh"), tmp.as_posix(), FECHA], check=True, timeout=1200)
         expediente = (tmp / "expediente-cumplimiento.zip").read_bytes()

@@ -3,8 +3,9 @@
 # corre el verificador, gitleaks, osv-scanner y actionlint, y guarda la salida real de cada paso en terminal/tNN.txt.
 #
 # Uso: recorrido.sh <carpeta de trabajo> <fecha AAAA-MM-DD>
-#   La carpeta debe tener paquete-cumplimiento.zip, los que el árbol volvió a exportar en los pasos 16 y 24
-#   (paquete-renovado.zip y paquete-amenazas.zip) y modelo-amenazas-ia.md; la fecha es la misma que usó el arnés.
+#   La carpeta debe tener paquete-cumplimiento.zip, los que el árbol volvió a exportar en los pasos 16, 24, 25 y 26
+#   (paquete-renovado.zip, paquete-amenazas.zip, paquete-ineficaz.zip y paquete-eficaz.zip) y modelo-amenazas-ia.md;
+#   la fecha es la misma que usó el arnés.
 # Requiere: git, unzip, sha256sum, file, python 3 y Docker en marcha.
 set -u
 TRABAJO="${1:?falta la carpeta de trabajo}"; HOY="${2:?falta la fecha}"
@@ -61,31 +62,15 @@ log t14 "sed -n '/^## Sistema/,/^- Piezas/p' cumplimiento/plantillas/modelo-amen
 cp ../modelo-amenazas-ia.md cumplimiento/documentos/
 log t15 "unzip -o -q ../paquete-amenazas.zip $REEXPORTADO && sed -n '/^| Id | Amenaza/,/^| A2 /p' cumplimiento/documentos/modelo-amenazas-ia.md && git add . && git commit -qm \"Aprobar el modelo de amenazas del asistente\" && $VERIFICAR | grep -E 'Seguridad de la IA|^Evidencias|^Resultado'"
 
-# Prueba de eficacia del escáner de secretos (plan «eficacia»). A diferencia de t04 y t15, se registra editando el JSON;
-# en la práctica se registra en el árbol, como muestra la captura p13, y se vuelve a exportar. La primera prueba resulta
-# ineficaz y detiene el CI; la segunda, eficaz.
-eficacia() {   # eficacia <resultado>: registra la prueba en la tarea pendiente de tipo prueba-eficacia
-python - "$HOY" "$1" <<'EOF2' || exit 1
-import datetime, json, sys
-hoy, resultado = datetime.date.fromisoformat(sys.argv[1]), sys.argv[2]
-p = 'cumplimiento/evidencias.json'; r = json.load(open(p, encoding='utf-8'))
-e = next(e for e in r['evidencias'] if e['tipo'] == 'prueba-eficacia')
-anio, mes = divmod(hoy.month + 2, 12)   # una prueba de eficacia vence a los 3 meses
-e.update(estado='cumplida', ubicacion='cumplimiento/documentos/prueba-eficacia-secretos.md', prueba='', responsable='Líder técnico',
-         aprobado_por='', fecha=hoy.isoformat(), revisar_antes_de=hoy.replace(year=hoy.year + anio, month=mes + 1).isoformat(),
-         sha256='', notas='Control crítico: escáner de secretos en el CI.', resultado=resultado, verificado_por='Auditoría interna')
-json.dump(r, open(p, 'w', encoding='utf-8', newline='\n'), ensure_ascii=False, indent=2)
-EOF2
-}
+# Prueba de eficacia del escáner de secretos (plan «eficacia»). Como en t04 y t15, se registra en el árbol, que vuelve a
+# exportar el paquete. La primera prueba resulta ineficaz y detiene el CI; la segunda, eficaz.
 printf '# Prueba de eficacia: escáner de secretos\n\nPrueba: PR con un token falso.\n%s\n' \
   'Resultado: gitleaks lo marcó, pero el PR se pudo fusionar (el check no era obligatorio). Ineficaz.' \
   > cumplimiento/documentos/prueba-eficacia-secretos.md
-eficacia ineficaz
-log t12 "git status --short && $VERIFICAR | grep -v '^AVISO'"
+log t12 "unzip -o -q ../paquete-ineficaz.zip $REEXPORTADO && git status --short && $VERIFICAR | grep -v '^AVISO'"
 printf '%s\n' 'Corrección: el check de gitleaks pasó a ser obligatorio en la protección de la rama.' \
   'Nueva prueba: el mismo PR quedó bloqueado. Eficaz.' >> cumplimiento/documentos/prueba-eficacia-secretos.md
-eficacia eficaz
-log t13 "tail -n 2 cumplimiento/documentos/prueba-eficacia-secretos.md && git add . && git commit -qm \"Registrar la prueba de eficacia del escáner de secretos\" && $VERIFICAR | grep -v '^AVISO'"
+log t13 "unzip -o -q ../paquete-eficaz.zip $REEXPORTADO && tail -n 2 cumplimiento/documentos/prueba-eficacia-secretos.md && git add . && git commit -qm \"Registrar la prueba de eficacia del escáner de secretos\" && $VERIFICAR | grep -v '^AVISO'"
 
 # El expediente para el auditor, como lo guarda el CI. Queda en la carpeta de trabajo para abrirlo en el visor.
 log t11 "$VERIFICAR --expediente ../expediente-cumplimiento.zip | grep -v '^AVISO' && unzip -l ../expediente-cumplimiento.zip"

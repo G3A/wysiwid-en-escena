@@ -347,8 +347,8 @@ Archive:  ../paquete-cumplimiento.zip
 3d76ae5c1b4a0c4a5c46ca1c85d568f8cdbd765ce16cfbcbde22f16bc17d3d2a *cumplimiento/documentos/ciclo-desarrollo-seguro.md
 ecc0a5d327138fbd93e7d8b80d793cc3ed2d3f6984b51a556fc6ab0d7ff19d16 *cumplimiento/documentos/plan-formacion-ia.md
 ee5d31fb7cfa275c5311b7179d3cd9f35fed2b1c93cf714586e240cef507387e *cumplimiento/documentos/revision-requisitos.md
-efa31a2 Agregar el paquete de cumplimiento
-e0b8845 Servicio inicial
+c394258 Agregar el paquete de cumplimiento
+6fbe58c Servicio inicial
 <span class="bien">[código de salida: 0]</span></pre></div>
   <div class="paso-pie"><a href="#paso-13">← Anterior</a><a href="#paso-15">Siguiente →</a></div>
 </article>
@@ -436,11 +436,11 @@ Evidencias: 7 cumplidas, 42 pendientes; 24 controles declarados.
   </div>
   <div class="terminal"><div class="barra"><i></i><i></i><i></i><span>Terminal</span></div><pre><span class="cmd"><span class="prompt">$</span> ls config.py; git log --oneline &amp;&amp; docker run --rm -v &quot;$PWD:/repo&quot; ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --redact --verbose</span>
 <span class="mal">ls: cannot access &#x27;config.py&#x27;: No such file or directory</span>
-b95ca70 Quitar la configuración
-e597b16 Agregar configuración
-74ff47a Renovar la revisión de requisitos
-efa31a2 Agregar el paquete de cumplimiento
-e0b8845 Servicio inicial
+5304941 Quitar la configuración
+4e4360c Agregar configuración
+fab04c7 Renovar la revisión de requisitos
+c394258 Agregar el paquete de cumplimiento
+6fbe58c Servicio inicial
 
     ○
     │╲
@@ -451,18 +451,18 @@ e0b8845 Servicio inicial
 Finding:     TOKEN = &quot;REDACTED
 Secret:      REDACTED
 RuleID:      github-pat
-Entropy:     4.734184
+Entropy:     4.834184
 File:        config.py
 Line:        1
-Commit:      e597b161f2b2b66ca0ca99042fd48c81c2295d01
+Commit:      4e4360c89bd10513fa4ebce18b154916d87fea0a
 Author:      Equipo
 Email:       prueba@ejemplo.test
-Date:        2026-12-15T21:32:08Z
-Fingerprint: e597b161f2b2b66ca0ca99042fd48c81c2295d01:config.py:github-pat:1
+Date:        2026-12-15T21:41:36Z
+Fingerprint: 4e4360c89bd10513fa4ebce18b154916d87fea0a:config.py:github-pat:1
 
-9:32PM INF 4 commits scanned.
-9:32PM INF scanned ~92619 bytes (92.62 KB) in 625ms
-<span class="mal">9:32PM WRN leaks found: 1</span>
+9:41PM INF 4 commits scanned.
+9:41PM INF scanned ~92619 bytes (92.62 KB) in 505ms
+<span class="mal">9:41PM WRN leaks found: 1</span>
 <span class="mal">[código de salida: 1]</span></pre></div>
   <div class="paso-pie"><a href="#paso-18">← Anterior</a><a href="#paso-20">Siguiente →</a></div>
 </article>
@@ -475,7 +475,7 @@ Fingerprint: e597b161f2b2b66ca0ca99042fd48c81c2295d01:config.py:github-pat:1
   <div class="terminal"><div class="barra"><i></i><i></i><i></i><span>Terminal</span></div><pre><span class="cmd"><span class="prompt">$</span> docker run --rm -v &quot;$PWD:/src:ro&quot; ghcr.io/google/osv-scanner:v2.7.1 scan source --allow-no-lockfiles -r /src</span>
 Scanning dir /src
 Starting filesystem walk for root: /
-End status: 62 dirs visited, 154 inodes visited, 0 Extract calls, 538.077046ms elapsed, 538.077497ms wall time
+End status: 60 dirs visited, 152 inodes visited, 0 Extract calls, 495.146018ms elapsed, 495.146189ms wall time
 No package sources found
 
 <span class="bien">No issues found</span>
@@ -493,7 +493,7 @@ jinja2==2.10
 Scanning dir /src
 Starting filesystem walk for root: /
 Scanned /src/requirements.txt file and found 1 package
-End status: 62 dirs visited, 155 inodes visited, 1 Extract calls, 551.75319ms elapsed, 551.75337ms wall time
+End status: 60 dirs visited, 153 inodes visited, 1 Extract calls, 488.657123ms elapsed, 488.657283ms wall time
 
 <span class="mal">Total 1 package affected by 6 known vulnerabilities (0 Critical, 2 High, 4 Medium, 0 Low, 0 Unknown) from 1 ecosystem.</span>
 6 vulnerabilities can be fixed.
@@ -564,9 +564,10 @@ Evidencias: 8 cumplidas, 41 pendientes; 24 controles declarados.
   <div class="paso-cab"><span class="paso-num">25</span><h3>Una prueba de eficacia detiene el CI</h3></div>
   <div class="paso-texto">
     <p><span class="etiqueta haces">Qué haces</span> El plan «Eficacia de los controles» pide probar cada control crítico, no solo revisar que esté configurado. Auditoría interna abre un PR con un token falso para probar el escáner de secretos.</p>
-    <p><span class="etiqueta pasa">Qué pasa</span> gitleaks lo marcó, pero el PR se pudo fusionar: su check no era obligatorio en la protección de la rama. El control existe y tiene evidencia, pero no detiene nada. Al registrar la prueba con resultado <b>ineficaz</b>, el CI falla: <b>cumplir no es asegurar</b>. Un control ineficaz tampoco cuenta como cubierto, y la prueba la verifica alguien distinto del responsable del control (el verificador rechaza que sea la misma persona). En el árbol, la prueba se registra en el mismo formulario y la tarea queda <b>«Control ineficaz: corrígelo»</b>, sin contar como hecha.</p>
+    <p><span class="etiqueta pasa">Qué pasa</span> gitleaks lo marcó, pero el PR se pudo fusionar: su check no era obligatorio en la protección de la rama. El control existe y tiene evidencia, pero no detiene nada. Al registrar la prueba con resultado <b>ineficaz</b>, el CI falla: <b>cumplir no es asegurar</b>. Un control ineficaz tampoco cuenta como cubierto, y la prueba la verifica alguien distinto del responsable del control (el verificador rechaza que sea la misma persona). En el árbol, la prueba se registra en el mismo formulario y la tarea queda <b>«Control ineficaz: corrígelo»</b>, sin contar como hecha; luego vuelves a exportar el paquete (aquí, <code>paquete-ineficaz.zip</code>) y copias el registro, como en el paso 16.</p>
   </div>
-  <a class="captura" href="recorrido/p13.png" data-ampliar><img src="recorrido/p13.png" alt="Tarea de eficacia marcada como control ineficaz en el árbol" loading="lazy"></a><div class="terminal"><div class="barra"><i></i><i></i><i></i><span>Terminal · salida sin las líneas AVISO</span></div><pre><span class="cmd"><span class="prompt">$</span> git status --short &amp;&amp; python -I cumplimiento/verificar_evidencias.py --hoy 2026-12-12 | grep -v &#x27;^AVISO&#x27;</span>
+  <a class="captura" href="recorrido/p13.png" data-ampliar><img src="recorrido/p13.png" alt="Tarea de eficacia marcada como control ineficaz en el árbol" loading="lazy"></a><div class="terminal"><div class="barra"><i></i><i></i><i></i><span>Terminal · salida sin las líneas AVISO</span></div><pre><span class="cmd"><span class="prompt">$</span> unzip -o -q ../paquete-ineficaz.zip cumplimiento/evidencias.json cumplimiento/estado-arbol.json &amp;&amp; git status --short &amp;&amp; python -I cumplimiento/verificar_evidencias.py --hoy 2026-12-12 | grep -v &#x27;^AVISO&#x27;</span>
+ M cumplimiento/estado-arbol.json
  M cumplimiento/evidencias.json
 ?? cumplimiento/documentos/prueba-eficacia-secretos.md
 <span class="mal">ERROR  [eficacia:como:172nbnj] el control resultó ineficaz en su prueba del 2026-12-12: corrígelo y vuelve a probarlo</span>
@@ -578,10 +579,10 @@ Evidencias: 9 cumplidas, 40 pendientes; 24 controles declarados.
 <article class="paso" id="paso-26">
   <div class="paso-cab"><span class="paso-num">26</span><h3>Corriges el control y vuelves a probarlo</h3></div>
   <div class="paso-texto">
-    <p><span class="etiqueta haces">Qué haces</span> El check de gitleaks pasa a ser obligatorio y Auditoría interna repite la misma prueba.</p>
+    <p><span class="etiqueta haces">Qué haces</span> El check de gitleaks pasa a ser obligatorio y Auditoría interna repite la misma prueba. En el árbol pulsas «Ver o renovar evidencia» en la misma tarea, cambias el resultado a <b>eficaz</b> y vuelves a exportar el paquete (aquí, <code>paquete-eficaz.zip</code>).</p>
     <p><span class="etiqueta pasa">Qué pasa</span> El PR queda bloqueado y la prueba se registra como <b>eficaz</b>; el CI vuelve a verde. El documento conserva las dos pruebas, la que falló y la que pasó. Una prueba de eficacia vence a los 3 meses: el CI pedirá la siguiente.</p>
   </div>
-  <div class="terminal"><div class="barra"><i></i><i></i><i></i><span>Terminal · salida sin las líneas AVISO</span></div><pre><span class="cmd"><span class="prompt">$</span> tail -n 2 cumplimiento/documentos/prueba-eficacia-secretos.md &amp;&amp; git add . &amp;&amp; git commit -qm &quot;Registrar la prueba de eficacia del escáner de secretos&quot; &amp;&amp; python -I cumplimiento/verificar_evidencias.py --hoy 2026-12-12 | grep -v &#x27;^AVISO&#x27;</span>
+  <div class="terminal"><div class="barra"><i></i><i></i><i></i><span>Terminal · salida sin las líneas AVISO</span></div><pre><span class="cmd"><span class="prompt">$</span> unzip -o -q ../paquete-eficaz.zip cumplimiento/evidencias.json cumplimiento/estado-arbol.json &amp;&amp; tail -n 2 cumplimiento/documentos/prueba-eficacia-secretos.md &amp;&amp; git add . &amp;&amp; git commit -qm &quot;Registrar la prueba de eficacia del escáner de secretos&quot; &amp;&amp; python -I cumplimiento/verificar_evidencias.py --hoy 2026-12-12 | grep -v &#x27;^AVISO&#x27;</span>
 Corrección: el check de gitleaks pasó a ser obligatorio en la protección de la rama.
 Nueva prueba: el mismo PR quedó bloqueado. Eficaz.
 Evidencias: 9 cumplidas, 40 pendientes; 24 controles declarados.
@@ -611,10 +612,10 @@ Archive:  ../expediente-cumplimiento.zip
        63  2026-12-12 00:00   cumplimiento/documentos/plan-formacion-ia.md
       315  2026-12-12 00:00   cumplimiento/documentos/prueba-eficacia-secretos.md
        26  2026-12-12 00:00   cumplimiento/documentos/revision-requisitos.md
-    32575  2026-12-12 00:00   cumplimiento/evidencias.json
+    32576  2026-12-12 00:00   cumplimiento/evidencias.json
     13170  2026-12-12 00:00   cumplimiento/verificar_evidencias.py
 ---------                     -------
-    56798                     10 files
+    56799                     10 files
 <span class="bien">[código de salida: 0]</span></pre></div>
   <div class="paso-pie"><a href="#paso-26">← Anterior</a><a href="#paso-28">Siguiente →</a></div>
 </article>
