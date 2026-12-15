@@ -1,0 +1,131 @@
+"""Pruebas del recorrido generado (recorrido.html y recorrido/*.zip).
+
+El recorrido se regenera con fuente/construir_recorrido.py; estas pruebas revisan lo que quedó escrito, sin
+regenerarlo. Si fallan después de cambiar la fuente, regenera el recorrido.
+
+Correr:  python -m unittest discover -s docs/gobernanza-ia/pruebas -v
+"""
+import hashlib
+import io
+import json
+import pathlib
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+import zipfile
+
+CARPETA = pathlib.Path(__file__).resolve().parent.parent
+PAGINA = CARPETA / "recorrido.html"
+PAQUETE = CARPETA / "recorrido" / "paquete-ejemplo.zip"
+EXPEDIENTE = CARPETA / "recorrido" / "expediente-ejemplo.zip"
+HOY = "2026-12-12"
+
+
+def registro(zip_):
+    with zipfile.ZipFile(zip_) as z:
+        return json.loads(z.read("cumplimiento/evidencias.json").decode("utf-8"))
+
+
+class ControlIneficazEnElRecorrido(unittest.TestCase):
+    """El recorrido muestra que una prueba de eficacia con resultado «ineficaz» detiene el CI."""
+
+    def test_el_paquete_trae_la_tarea_de_probar_la_eficacia(self):
+        tareas = [e for e in registro(PAQUETE)["evidencias"] if e["plan"] == "eficacia"]
+        self.assertTrue(any(e["tipo"] == "prueba-eficacia" and e["estado"] == "pendiente" for e in tareas), tareas)
+
+    def test_el_expediente_trae_una_prueba_de_eficacia_verificada_por_otra_persona(self):
+        pruebas = [e for e in registro(EXPEDIENTE)["evidencias"] if e["tipo"] == "prueba-eficacia" and e["estado"] == "cumplida"]
+        self.assertEqual(len(pruebas), 1, pruebas)
+        p = pruebas[0]
+        self.assertEqual(p["resultado"], "eficaz")
+        self.assertNotEqual(p["verificado_por"].lower(), p["responsable"].lower())
+        with zipfile.ZipFile(EXPEDIENTE) as z:
+            self.assertIn(p["ubicacion"], z.namelist(), "el registro de la prueba no viaja en el expediente")
+
+    def test_el_expediente_descomprimido_pasa_el_verificador(self):
+        with tempfile.TemporaryDirectory() as t:
+            zipfile.ZipFile(EXPEDIENTE).extractall(t)
+            r = subprocess.run([sys.executable, "-I", "cumplimiento/verificar_evidencias.py", "--hoy", HOY],
+                               cwd=t, capture_output=True, text=True, encoding="utf-8")
+        self.assertIn("Resultado: OK", r.stdout, r.stdout + r.stderr)
+
+    def test_la_pagina_muestra_el_control_ineficaz_que_detiene_el_ci_y_la_nueva_prueba(self):
+        pagina = PAGINA.read_text(encoding="utf-8")
+        self.assertRegex(pagina, r'<span class="mal">ERROR  \[eficacia:[^\]]+\] el control resultó ineficaz')
+        bloques = re.findall(r'<article class="paso".*?</article>', pagina, re.S)
+        i = next(k for k, b in enumerate(bloques) if "resultó ineficaz" in b)
+        self.assertIn("Resultado: FALLA", bloques[i])
+        self.assertIn("Resultado: OK", bloques[i + 1], "el paso siguiente debe mostrar la nueva prueba en verde")
+
+
+def bloques():
+    return re.findall(r'<article class="paso".*?</article>', PAGINA.read_text(encoding="utf-8"), re.S)
+
+
+SEGURIDAD_IA = "Seguridad de la IA (OWASP Top 10 para aplicaciones de LLM 2026, MITRE ATLAS, NIST AI 100-2 E2025)"
+
+
+class SeguridadDeLaIAEnElRecorrido(unittest.TestCase):
+    """El plan seguridadIA tiene sus pasos: se responde en el árbol y su modelo de amenazas llega al repositorio."""
+
+    def test_el_paquete_trae_las_tareas_y_la_plantilla_con_las_piezas_de_ia(self):
+        tareas = [e for e in registro(PAQUETE)["evidencias"] if e["plan"] == "seguridadIA"]
+        self.assertTrue(any(SEGURIDAD_IA in e["referencias"] for e in tareas), tareas)
+        self.assertTrue(any(e["tarea"].startswith("Modela las amenazas") for e in tareas), [e["tarea"] for e in tareas])
+        with zipfile.ZipFile(PAQUETE) as z:
+            plantilla = z.read("cumplimiento/plantillas/modelo-amenazas-ia.md").decode("utf-8")
+        self.assertIn("- Piezas de IA: Modelo de lenguaje de un proveedor (API), Búsqueda en documentos propios (RAG).", plantilla)
+
+    def test_el_expediente_trae_el_modelo_de_amenazas_aprobado_con_su_huella(self):
+        modelos = [e for e in registro(EXPEDIENTE)["evidencias"]
+                   if e["plan"] == "seguridadIA" and e["estado"] == "cumplida" and e["tipo"] == "documento"]
+        self.assertEqual(1, len(modelos), modelos)
+        m = modelos[0]
+        self.assertIn(SEGURIDAD_IA, m["referencias"])
+        self.assertTrue(m["aprobado_por"])
+        with zipfile.ZipFile(EXPEDIENTE) as z:
+            self.assertEqual(m["sha256"], hashlib.sha256(z.read(m["ubicacion"])).hexdigest())
+
+    def test_el_acto_2_tiene_un_paso_de_seguridad_de_la_ia(self):
+        paso = next((b for b in bloques() if "recorrido/p12.png" in b), "")
+        self.assertIn("Seguridad de la IA", paso)
+        self.assertTrue((CARPETA / "recorrido" / "p12.png").exists())
+
+    def test_el_aviso_de_seguridad_de_la_ia_desaparece_con_el_modelo_de_amenazas(self):
+        b = bloques()
+        i = next(k for k, x in enumerate(b) if "modelo-amenazas-ia.md" in x and "AVISO  [" + SEGURIDAD_IA in x)
+        self.assertIn("Piezas de IA: Modelo de lenguaje de un proveedor (API)", b[i])
+        self.assertNotIn("AVISO  [" + SEGURIDAD_IA, b[i + 1])
+        self.assertIn("Resultado: OK", b[i + 1])
+
+    def test_el_paso_del_control_ineficaz_muestra_la_tarea_en_el_arbol(self):
+        paso = next(b for b in bloques() if "resultó ineficaz" in b)
+        self.assertIn("recorrido/p13.png", paso)
+        self.assertTrue((CARPETA / "recorrido" / "p13.png").exists())
+
+
+class MencionesEnLaRaizDelRepositorio(unittest.TestCase):
+    """README.md y AGENTS.md mencionan el árbol, el visor y el recorrido con rutas que existen."""
+    RAIZ = CARPETA.parent.parent
+
+    def test_los_enlaces_del_readme_existen(self):
+        readme = (self.RAIZ / "README.md").read_text(encoding="utf-8")
+        enlaces = re.findall(r"\]\((docs/gobernanza-ia/[^)]+)\)", readme)
+        self.assertEqual({"arbol-de-decision.html", "visor-auditoria.html", "recorrido.html"},
+                         {pathlib.Path(e).name for e in enlaces})
+        for e in enlaces:
+            self.assertTrue((self.RAIZ / e).is_file(), e)
+        self.assertIn(f"Recorrido de {len(bloques())} pasos", readme)
+
+    def test_agents_remite_al_estado(self):
+        agents = (self.RAIZ / "AGENTS.md").read_text(encoding="utf-8")
+        fila = next(l for l in agents.splitlines() if l.startswith("| `docs/gobernanza-ia/`"))
+        self.assertIn(f"recorrido de {len(bloques())} pasos", fila)
+        self.assertIn("ESTADO.md", fila)
+        self.assertTrue((CARPETA / "ESTADO.md").is_file())
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,114 @@
+// Arnés del recorrido: deja arbol-de-decision.html en el estado de cada paso, según el fragmento de la URL (#p01…#p13,
+// #zip). Lo inyecta construir_recorrido.py; no forma parte de la página publicada.
+// Las huellas SHA-256 son las de los documentos de ejemplo que crea recorrido.sh: si cambias su texto, cámbialas aquí.
+
+window.HOY_PRUEBA = "2026-12-12";
+(function () {
+  const paso = location.hash.slice(1);
+  const R = { uso: "prod", desarrollo: "ambos", datos: "si", paises: ["UE", "CO"], rol: "proveedor", prohibido: "no",
+    altoRiesgo: "no", transparencia: ["chat"], gpai: "no", sector: ["finanzas"], contrato: ["27001"], demostrar: "certificar", iso27001: "si" };
+  const SDLC = { c825: "parcial", marco: "ssdf", c826: "no", tipoApp: ["web", "datos"], c827: "escritos", amenazas: "no",
+    c828: ["sast"], bloquea: "avisan", c829: ["authz"], fallas: "no", c830: ["contratistas", "ia"], c831: "parcial",
+    secretos: "variables", c832: "prLibre", migraciones: "inmutables", c833: "sinteticos", c834: "na", soa: "no" };
+  const HUELLA = "3d76ae5c1b4a0c4a5c46ca1c85d568f8cdbd765ce16cfbcbde22f16bc17d3d2a";
+  const main = (parcial, actual) => { Object.keys(respuestas).forEach(k => delete respuestas[k]); Object.assign(respuestas, parcial); estado.actual = actual; };
+  const ocultar = (...sel) => sel.forEach(s => {
+    if (s === ".intro") { const e = document.querySelector("#plan .intro"); if (e) e.style.display = "none"; return; }
+    if (s === ".sec-tit:first-of-type") { document.querySelectorAll("#plan .sec-tit").forEach(e => { if (/diez controles/i.test(e.textContent)) e.style.display = "none"; }); return; }
+    document.querySelectorAll(s).forEach(e => { e.style.display = "none"; });
+  });
+  const tarea = (plan, nodo, i = 0) => {
+    const p = hojaDeRuta(aplicables()).find(x => x.id === plan);
+    return decisiones(p, aplicables()).find(d => d.n.id === nodo).items.filter(x => x.tipo !== "alerta")[i].id;
+  };
+  const soloDecisiones = (...ids) => {
+    const vis = ids.map(id => document.querySelector(`[data-evid="${id}"]`).closest(".decision"));
+    document.querySelectorAll("#plan .decision").forEach(d => { if (!vis.includes(d)) d.style.display = "none"; });
+  };
+  const evidenciasBase = () => {
+    estado.evidencias[tarea("sdlc", "c825")] = { tipo: "documento", ubicacion: "cumplimiento/documentos/ciclo-desarrollo-seguro.md", prueba: "",
+      responsable: "Líder técnico", aprobado_por: "CISO", fecha: "2026-12-10", revisar_antes_de: "2027-12-10", sha256: HUELLA, notas: "Aprobado en el PR #12." };
+    estado.evidencias[tarea("sdlc", "c833")] = { tipo: "ejecucion-ci", ubicacion: ".github/workflows/cumplimiento.yml", prueba: "https://github.com/ORGANIZACION/REPOSITORIO/actions/runs/1",
+      responsable: "Líder técnico", aprobado_por: "", fecha: "2026-12-11", revisar_antes_de: "2027-06-11", sha256: "", notas: "" };
+    estado.evidencias[tarea("sdlc", "c826")] = { tipo: "registro", ubicacion: "cumplimiento/documentos/revision-requisitos.md", prueba: "",
+      responsable: "Seguridad", aprobado_por: "", fecha: "2026-05-30", revisar_antes_de: "2026-11-30", sha256: "", notas: "Revisión semestral." };
+  };
+  const conSdlc = () => { main(R, "fin"); Object.assign(sub("sdlc").r, SDLC); sub("sdlc").actual = "fin"; estado.activo = "sdlc"; };
+  const conAlfabetizacion = () => {
+    Object.assign(sub("alfabetizacion").r, { roles: ["operadores", "negocio"], formato: "interna", registro: "si" });
+    sub("alfabetizacion").actual = "fin";
+    const p = hojaDeRuta(aplicables()).find(x => x.id === "alfabetizacion");
+    decisiones(p, aplicables()).flatMap(d => d.items).filter(i => i.tipo !== "alerta").forEach((i, k) => {
+      estado.evidencias[i.id] = { tipo: k === 0 ? "documento" : "registro", ubicacion: k === 0 ? "cumplimiento/documentos/plan-formacion-ia.md" : "https://intranet.ejemplo/formacion/registro-2026",
+        prueba: "", responsable: "Talento humano", aprobado_por: k === 0 ? "Responsable de IA" : "", fecha: "2026-12-01", revisar_antes_de: "2027-12-01",
+        sha256: k === 0 ? "ecc0a5d327138fbd93e7d8b80d793cc3ed2d3f6984b51a556fc6ab0d7ff19d16" : "", notas: "" };
+    });
+  };
+
+  // Eficacia: los controles solo se revisan en papel, así que el plan pide probarlos (la prueba se registra en el paso 25).
+  const conEficacia = () => { sub("eficacia").r.como = "documental"; sub("eficacia").actual = "fin"; };
+  // Seguridad de la IA del chatbot del ejemplo: modelo de un proveedor que responde con documentos propios (RAG).
+  const SEGIA = { componentes: ["llmApi", "rag"], amenazas: "no", inyeccion: "filtro", salidas: "parcial", datos: "si", fuga: "parcial",
+    suministro: "si", consumo: "no", pruebas: "ninguna", deteccion: "parcial", respuesta: "no" };
+  const conSeguridadIA = () => { Object.assign(sub("seguridadIA").r, SEGIA); sub("seguridadIA").actual = "fin"; };
+
+  switch (paso) {
+    case "p01": main({}, "uso"); dibujar(); break;
+    case "p02": main({ uso: "prod", desarrollo: "ambos", datos: "si", paises: ["UE", "CO"] }, "paises"); dibujar(); break;
+    case "p03": main(R, "fin"); dibujar(); ocultar("#hoja-de-ruta"); break;
+    case "p04": main(R, "fin"); estado.activo = "sdlc"; dibujar(); ocultar("header", "main"); break;
+    case "p05": {
+      main(R, "fin"); estado.activo = "sdlc";
+      const r = sub("sdlc").r; ["c825", "marco", "c826", "tipoApp", "c827", "amenazas"].forEach(k => { r[k] = SDLC[k]; });
+      r.c828 = ["sast", "sca"]; sub("sdlc").actual = "c828"; dibujar(); ocultar("header", "main"); break;
+    }
+    case "p06": conSdlc(); dibujar(); ocultar("header", "main"); break;
+    case "p07": {
+      conSdlc(); dibujar(); ocultar("header", "main", ".ruta-cab", ".controles", ".sec-tit:first-of-type", ".intro");
+      const id = tarea("sdlc", "c825"); soloDecisiones(id);
+      document.querySelector(`[data-evid="${id}"]`).closest("li").querySelector("details").open = true; break;
+    }
+    case "p08": {
+      conSdlc(); const id = tarea("sdlc", "c825"); estado.abierta = id; dibujar();
+      const f = document.querySelector("form.form-ev");
+      Object.entries({ tipo: "documento", ubicacion: "cumplimiento/documentos/ciclo-desarrollo-seguro.md", responsable: "Líder técnico", aprobado_por: "", sha256: "" })
+        .forEach(([k, v]) => { f[k].value = v; });
+      f.requestSubmit();
+      ocultar("header", "main", ".ruta-cab", ".controles", ".sec-tit:first-of-type", ".intro"); soloDecisiones(id); break;
+    }
+    case "p09": {
+      conSdlc(); evidenciasBase(); delete estado.evidencias[tarea("sdlc", "c826")]; dibujar();
+      ocultar("header", "main", ".ruta-cab", ".intro"); soloDecisiones(tarea("sdlc", "c825"), tarea("sdlc", "c833")); break;
+    }
+    case "p10": {
+      conSdlc(); evidenciasBase(); dibujar();
+      ocultar("header", "main", ".ruta-cab", ".intro", ".controles", ".sec-tit:first-of-type"); soloDecisiones(tarea("sdlc", "c826")); break;
+    }
+    case "p11": conSdlc(); conAlfabetizacion(); estado.activo = "alfabetizacion"; dibujar(); ocultar("header", "main"); break;
+    case "p12": conSdlc(); conSeguridadIA(); estado.activo = "seguridadIA"; dibujar(); ocultar("header", "main"); break;
+    case "p13": {
+      // La prueba de eficacia del paso 25, registrada en el formulario del árbol en vez de editar el JSON.
+      conSdlc(); conEficacia(); estado.activo = "eficacia";
+      // Para la captura, el resto del subárbol respondido con la primera opción: así el plan se ve terminado.
+      const ef = sub("eficacia").r;
+      Object.assign(ef, { frecuencia: "trimestral", independencia: "otraArea" });   // como en la historia: Auditoría interna, cada 3 meses
+      for (const n of PLANES.eficacia.arbol) if (!(n.id in ef) && subAplica(n, ef, aplicables())) ef[n.id] = n.tipo === "varios" ? [n.ops[0].v] : n.ops[0].v;
+      const id = tarea("eficacia", "como"); estado.abierta = id; dibujar();
+      const f = document.querySelector("form.form-ev");
+      Object.entries({ tipo: "prueba-eficacia", ubicacion: "cumplimiento/documentos/prueba-eficacia-secretos.md", responsable: "Líder técnico",
+        verificado_por: "Auditoría interna", resultado: "ineficaz" }).forEach(([k, v]) => { f[k].value = v; });
+      f.requestSubmit();
+      if (estado.evidencias[id]?.resultado !== "ineficaz") throw new Error("el formulario no guardó la prueba de eficacia");
+      ocultar("header", "main", ".ruta-cab", ".intro"); soloDecisiones(id); break;
+    }
+    case "zip": {
+      conSdlc(); evidenciasBase(); conAlfabetizacion(); conEficacia(); conSeguridadIA(); dibujar();
+      (async () => {
+        const buf = new Uint8Array(await zip(archivosPaquete()).arrayBuffer());
+        let bin = ""; for (const b of buf) bin += String.fromCharCode(b);
+        const pre = document.createElement("pre"); pre.id = "zip64"; pre.textContent = btoa(bin); document.body.appendChild(pre);
+      })();
+      break;
+    }
+  }
+})();

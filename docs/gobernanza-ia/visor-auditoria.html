@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Visor de auditoría · Gobernanza de la IA</title>
+<style>
+  :root {
+    --fondo: #f6f7f9; --panel: #ffffff; --texto: #1d2330; --suave: #5b6475; --borde: #dde1e8;
+    --acento: #2f5bd3; --acento-suave: #e8eefc;
+    --rojo: #c0362c; --rojo-suave: #fbeceb; --ambar: #a86400; --ambar-suave: #fdf3e2;
+    --verde: #23804a; --verde-suave: #e6f4ec; --gris-suave: #eef0f4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fondo: #12151b; --panel: #1a1f28; --texto: #e6e9ef; --suave: #9aa3b5; --borde: #2c3341;
+      --acento: #7b9cff; --acento-suave: #222d47;
+      --rojo: #ff7b70; --rojo-suave: #3a1f1d; --ambar: #f0b14a; --ambar-suave: #3a2c14;
+      --verde: #5fd08f; --verde-suave: #183324; --gris-suave: #232936;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fondo); color: var(--texto); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1280px; margin: 0 auto; padding: 28px 24px 80px; }
+  h1 { font-size: 28px; margin: 0 0 6px; }
+  h2 { font-size: 19px; margin: 0 0 12px; }
+  code, .mono { font: 0.88em ui-monospace, "Cascadia Mono", Consolas, monospace; }
+  code { background: var(--acento-suave); padding: 1px 5px; border-radius: 4px; }
+  a { color: var(--acento); }
+  .lead { color: var(--suave); margin: 0 0 18px; max-width: 880px; }
+  .panel { background: var(--panel); border: 1px solid var(--borde); border-radius: 12px; padding: 18px 20px; margin: 16px 0; }
+  button, .boton { font: inherit; border: 1px solid var(--borde); background: var(--panel); color: var(--texto); border-radius: 8px;
+                   padding: 8px 14px; cursor: pointer; }
+  button.primario, .boton.primario { background: var(--acento); border-color: var(--acento); color: #fff; }
+  button:hover, .boton:hover { border-color: var(--acento); }
+  button:disabled { opacity: .5; cursor: default; }
+  .fila { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  #zona { border: 2px dashed var(--borde); border-radius: 12px; padding: 28px; text-align: center; }
+  #zona.encima { border-color: var(--acento); background: var(--acento-suave); }
+  #zona p { margin: 8px 0 0; color: var(--suave); }
+  .como { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 14px; }
+  .como div { background: var(--gris-suave); border-radius: 10px; padding: 12px 14px; font-size: 14px; }
+  .como b { display: block; margin-bottom: 4px; }
+  .aviso-sl { font-size: 13.5px; color: var(--suave); }
+
+  .origen { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px 18px; }
+  .origen div span { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); }
+  .origen div b { font-weight: 600; overflow-wrap: anywhere; }
+  .alerta { border-radius: 10px; padding: 10px 14px; margin: 12px 0 0; }
+  .alerta.mal { background: var(--rojo-suave); color: var(--rojo); }
+  .alerta.ojo { background: var(--ambar-suave); color: var(--ambar); }
+  .alerta.bien { background: var(--verde-suave); color: var(--verde); }
+  .alerta ul { margin: 6px 0 0; padding-left: 20px; }
+
+  .cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 10px; }
+  .cifra { background: var(--panel); border: 1px solid var(--borde); border-radius: 10px; padding: 12px 14px; }
+  .cifra b { display: block; font-size: 26px; line-height: 1.1; }
+  .cifra span { font-size: 13px; color: var(--suave); }
+  .cifra.mal b { color: var(--rojo); } .cifra.ojo b { color: var(--ambar); } .cifra.bien b { color: var(--verde); }
+
+  nav.pestanas { display: flex; gap: 4px; border-bottom: 1px solid var(--borde); margin: 22px 0 0; flex-wrap: wrap; }
+  nav.pestanas button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; padding: 10px 14px; color: var(--suave); }
+  nav.pestanas button.activa { color: var(--texto); border-bottom-color: var(--acento); font-weight: 600; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 10px; border-top: 1px solid var(--borde); }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); border-top: 0; }
+  .tabla { overflow-x: auto; }
+  .chip { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; margin: 1px 4px 1px 0; white-space: nowrap; }
+  .chip.bien { background: var(--verde-suave); color: var(--verde); }
+  .chip.mal { background: var(--rojo-suave); color: var(--rojo); }
+  .chip.ojo { background: var(--ambar-suave); color: var(--ambar); }
+  .chip.gris { background: var(--gris-suave); color: var(--suave); }
+  .chip.pilar { background: transparent; border: 1px solid var(--borde); color: var(--texto); font-weight: 500; }
+  .problemas { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }
+  .problemas li.error { color: var(--rojo); } .problemas li.aviso { color: var(--ambar); }
+  .sub { color: var(--suave); font-size: 13px; }
+  td.fechas { white-space: nowrap; }
+  select, textarea, input[type=date], input[type=text] { font: inherit; color: var(--texto); background: var(--panel);
+    border: 1px solid var(--borde); border-radius: 8px; padding: 6px 8px; }
+  textarea { width: 100%; min-height: 56px; resize: vertical; margin-top: 6px; }
+  .filtros { margin: 12px 0; }
+  .lista-hallazgos li { margin: 4px 0; }
+  .lista-hallazgos li.error { color: var(--rojo); } .lista-hallazgos li.aviso { color: var(--ambar); }
+
+  dialog { width: min(1000px, 94vw); max-height: 88vh; border: 1px solid var(--borde); border-radius: 12px; padding: 0;
+           background: var(--panel); color: var(--texto); }
+  dialog::backdrop { background: rgba(5, 7, 10, .6); }
+  dialog header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--borde); }
+  dialog .cuerpo { padding: 14px 18px; overflow: auto; max-height: calc(88vh - 70px); }
+  dialog pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.5 ui-monospace, Consolas, monospace; margin: 10px 0 0;
+               background: var(--gris-suave); padding: 12px; border-radius: 8px; }
+  dialog img { max-width: 100%; }
+  [hidden] { display: none !important; }
+
+  @media print {
+    #carga, nav.pestanas, .no-imprimir, dialog { display: none !important; }
+    .seccion { display: block !important; break-before: page; }
+    .panel { break-inside: avoid; }
+    textarea { border: 0; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Visor de auditoría</h1>
+  <p class="lead">Abre el expediente de cumplimiento de un repositorio y revísalo control por control: qué aplica, qué
+    evidencia lo respalda, quién la aprobó, si sigue vigente en la fecha de la auditoría y si cada documento es el que se
+    aprobó. <b>Solo lectura:</b> lo que abras no sale de tu equipo y no se modifica; tus notas quedan en este navegador.</p>
+
+  <section id="carga" class="panel">
+    <div id="zona">
+      <div class="fila" style="justify-content:center">
+        <button class="primario" id="abrir-zip">Abrir expediente (.zip)</button>
+        <button id="abrir-carpeta">Abrir carpeta del repositorio</button>
+      </div>
+      <p>o arrastra aquí el archivo .zip</p>
+      <input type="file" id="archivo-zip" accept=".zip,application/zip" hidden>
+      <input type="file" id="archivo-carpeta" webkitdirectory multiple hidden>
+    </div>
+    <div class="como">
+      <div><b>Expediente del CI</b>Cada ejecución del flujo <code>cumplimiento</code> lo guarda como artefacto
+        <code>expediente-cumplimiento.zip</code>, también cuando falla.</div>
+      <div><b>Expediente local</b><code>python cumplimiento/verificar_evidencias.py --expediente expediente.zip</code>
+        en la raíz del repositorio, en el commit que se audita.</div>
+      <div><b>Carpeta del repositorio</b>Elige la raíz de un clon: se leen <code>cumplimiento/evidencias.json</code>
+        y solo los archivos que nombra.</div>
+    </div>
+    <p id="error-carga" class="alerta mal" hidden></p>
+  </section>
+
+  <div id="contenido" hidden>
+    <section class="panel">
+      <div class="fila" style="justify-content:space-between">
+        <h2 style="margin:0">Origen</h2>
+        <div class="fila no-imprimir">
+          <label>Fecha de la auditoría <input type="date" id="fecha"></label>
+          <button id="exportar-md">Informe (.md)</button>
+          <button id="exportar-json">Notas (.json)</button>
+          <button id="imprimir">Imprimir o PDF</button>
+          <button id="cerrar">Abrir otro</button>
+        </div>
+      </div>
+      <div class="origen" id="origen" style="margin-top:12px"></div>
+      <div id="integridad"></div>
+    </section>
+
+    <section class="cifras" id="cifras"></section>
+
+    <nav class="pestanas no-imprimir" id="pestanas">
+      <button data-p="controles" class="activa">Aplicabilidad y cobertura</button>
+      <button data-p="evidencias">Evidencias</button>
+      <button data-p="hallazgos">Resultado del verificador</button>
+      <button data-p="notas">Conclusión del auditor</button>
+    </nav>
+
+    <section class="panel seccion" id="sec-controles"></section>
+    <section class="panel seccion" id="sec-evidencias" hidden></section>
+    <section class="panel seccion" id="sec-hallazgos" hidden></section>
+    <section class="panel seccion" id="sec-notas" hidden></section>
+  </div>
+</main>
+
+<dialog id="ver">
+  <header><b id="ver-titulo"></b><button id="ver-cerrar">Cerrar</button></header>
+  <div class="cuerpo" id="ver-cuerpo"></div>
+</dialog>
+
+<!-- Núcleo: lectura de ZIP y reglas de verificación. Sin DOM: las pruebas lo ejecutan con Node (pruebas/correr_visor.mjs).
+     Las reglas repiten las de cumplimiento/verificar_evidencias.py, que es la referencia: mismos mensajes, mismo orden. -->
+<script id="nucleo">
+const Nucleo = (() => {
+  const TIPOS = new Set(["documento", "acta", "registro", "ejecucion-ci", "configuracion", "captura", "contrato", "prueba-eficacia", "otro"]);
+  const CON_APROBACION = new Set(["documento", "acta"]);
+  const RESULTADOS = new Set(["eficaz", "degradado", "ineficaz"]);
+  const OBLIGATORIOS = ["ubicacion", "responsable", "fecha", "revisar_antes_de"];
+  const AVISO_DIAS = 30;
+  const DIA = 86400000;
+
+  const pyStr = x => (x === null || x === undefined ? "None" : String(x));   // como str() de Python
+  const texto = x => (x ? String(x) : "").trim();                            // como str(x or "").strip()
+  const esUrl = t => t.startsWith("http://") || t.startsWith("https://");
+
+  function fecha(t) {
+    if (typeof t !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(t)) return null;
+    const [a, m, d] = t.split("-").map(Number);
+    if (a < 1) return null;
+    const f = new Date(0); f.setUTCFullYear(a, m - 1, d);
+    if (f.getUTCFullYear() !== a || f.getUTCMonth() !== m - 1 || f.getUTCDate() !== d) return null;
+    return { iso: t, dia: Math.round(f.getTime() / DIA) };
+  }
+
+  /** La ruta normalizada dentro del repositorio, o null si sale de él. */
+  function normalizar(ubicacion) {
+    if (ubicacion.startsWith("/") || ubicacion.startsWith("\\") || /^[A-Za-z]:/.test(ubicacion)) return null;
+    const partes = [];
+    for (const p of ubicacion.split("/")) {
+      if (p === "" || p === ".") continue;
+      if (p === "..") { if (!partes.length) return null; partes.pop(); } else partes.push(p);
+    }
+    return partes.join("/");
+  }
+
+  async function sha256(bytes) {
+    // crypto.subtle solo existe en un contexto seguro (file:// o https).
+    if (typeof crypto === "undefined" || !crypto.subtle) throw new Error("este navegador no calcula huellas SHA-256 aquí: abre el visor como archivo local o por https");
+    const h = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+    return Array.from(h, b => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  function crlfALf(b) {
+    const out = []; for (let i = 0; i < b.length; i++) if (!(b[i] === 13 && b[i + 1] === 10)) out.push(b[i]);
+    return new Uint8Array(out);
+  }
+  function lfACrlf(b) {
+    const out = []; for (const x of b) { if (x === 10) out.push(13); out.push(x); }
+    return new Uint8Array(out);
+  }
+
+  // ---------------------------------------------------------------------------------------------- ZIP
+  async function inflar(datos) {
+    // «deflate-raw» llegó en Chrome 103, Firefox 113 y Safari 16.4 (MDN, browser-compat-data 8.1.13).
+    if (typeof DecompressionStream === "undefined") throw new Error("este navegador no puede descomprimir el expediente: usa Chrome 103, Firefox 113, Safari 16.4 o posteriores");
+    const flujo = new Blob([datos]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+    return new Uint8Array(await new Response(flujo).arrayBuffer());
+  }
+
+  /** Lee un ZIP (sin compresión o deflate, también ZIP64). Devuelve Map ruta → Uint8Array, sin las entradas de carpeta. */
+  async function leerZip(bytes) {
+    const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const MAX = 0xffffffff;
+    const u64 = i => { const n = v.getBigUint64(i, true); if (n > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error("ZIP dañado (tamaño)"); return Number(n); };
+    let fin = -1;
+    for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 22 - 65535); i--) {
+      if (v.getUint32(i, true) === 0x06054b50) { fin = i; break; }
+    }
+    if (fin < 0) throw new Error("no es un archivo ZIP");
+    let total = v.getUint16(fin + 10, true);
+    let p = v.getUint32(fin + 16, true);
+    // ZIP64 (APPNOTE 4.3.14 y 4.3.15): justo antes del fin clásico hay un localizador que apunta al fin ZIP64, con el
+    // número de entradas y la posición del directorio central en 8 bytes. Si existe, manda sobre los campos clásicos.
+    if (fin >= 20 && v.getUint32(fin - 20, true) === 0x07064b50) {
+      const fin64 = u64(fin - 12);
+      if (fin64 + 56 > bytes.length || v.getUint32(fin64, true) !== 0x06064b50) throw new Error("ZIP dañado (fin ZIP64)");
+      total = u64(fin64 + 32);
+      p = u64(fin64 + 48);
+    } else if (p === MAX || total === 0xffff) throw new Error("ZIP dañado (falta el fin ZIP64)");
+    const utf8 = new TextDecoder("utf-8");
+    const mapa = new Map();
+    for (let n = 0; n < total; n++) {
+      if (p + 46 > bytes.length || v.getUint32(p, true) !== 0x02014b50) throw new Error("ZIP dañado (directorio central)");
+      const metodo = v.getUint16(p + 10, true);
+      let tam = v.getUint32(p + 20, true), tamReal = v.getUint32(p + 24, true);
+      const largoNombre = v.getUint16(p + 28, true), largoExtra = v.getUint16(p + 30, true), largoComent = v.getUint16(p + 32, true);
+      let local = v.getUint32(p + 42, true);
+      const nombre = utf8.decode(bytes.subarray(p + 46, p + 46 + largoNombre));
+      // Campo extra ZIP64 (id 0x0001, APPNOTE 4.5.3): trae, en este orden, solo los valores que no cupieron en 4 bytes.
+      for (let e = p + 46 + largoNombre, finExtra = e + largoExtra; e + 4 <= finExtra; e += 4 + v.getUint16(e + 2, true)) {
+        if (v.getUint16(e, true) !== 0x0001) continue;
+        let q = e + 4;
+        if (tamReal === MAX) { tamReal = u64(q); q += 8; }
+        if (tam === MAX) { tam = u64(q); q += 8; }
+        if (local === MAX) { local = u64(q); q += 8; }
+        break;
+      }
+      p += 46 + largoNombre + largoExtra + largoComent;
+      if (nombre.endsWith("/")) continue;
+      if (tam === MAX || local === MAX) throw new Error("ZIP dañado (falta el campo ZIP64 de " + nombre + ")");
+      if (local + 30 > bytes.length || v.getUint32(local, true) !== 0x04034b50) throw new Error("ZIP dañado (" + nombre + ")");
+      const inicio = local + 30 + v.getUint16(local + 26, true) + v.getUint16(local + 28, true);
+      if (inicio + tam > bytes.length) throw new Error("ZIP dañado (" + nombre + ")");
+      const datos = bytes.subarray(inicio, inicio + tam);
+      if (metodo === 0) mapa.set(nombre, datos.slice());
+      else if (metodo === 8) mapa.set(nombre, await inflar(datos));
+      else throw new Error("método de compresión no soportado en " + nombre);
+    }
+    return mapa;
+  }
+
+  /** Fuente de archivos sobre un Map ruta → bytes (o función que los devuelve). Así se leen el ZIP y la carpeta.
+   *  `carpetas` son las del manifiesto del expediente: una que no tiene archivos debajo es una carpeta vacía. */
+  function fuenteDeMapa(mapa, carpetas = []) {
+    const conArchivos = new Set();
+    for (const r of mapa.keys()) { const partes = r.split("/"); for (let i = 1; i < partes.length; i++) conArchivos.add(partes.slice(0, i).join("/")); }
+    const vacias = new Set(carpetas.filter(c => !conArchivos.has(c)));
+    return {
+      rutas: () => [...mapa.keys()],
+      async leer(ruta) {
+        if (ruta === "") return { tipo: "directorio", vacia: false };
+        if (mapa.has(ruta)) { let b = mapa.get(ruta); if (typeof b === "function") b = await b(); return { tipo: "archivo", bytes: b }; }
+        if (conArchivos.has(ruta)) return { tipo: "directorio", vacia: false };
+        return vacias.has(ruta) ? { tipo: "directorio", vacia: true } : null;
+      },
+    };
+  }
+
+  // ---------------------------------------------------------------------------------------------- reglas
+  async function verificar(fuente, hoyIso) {
+    const hoy = fecha(hoyIso);
+    if (!hoy) throw new Error("fecha de referencia inválida: " + hoyIso);
+    const errores = [], avisos = [];
+    const crudo = await fuente.leer("cumplimiento/evidencias.json");
+    if (!crudo || crudo.tipo !== "archivo") return { errores: ["No existe cumplimiento/evidencias.json"], avisos, resumen: null };
+    let registro;
+    try {
+      registro = JSON.parse(new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(crudo.bytes));
+    } catch (e) {
+      return { errores: ["cumplimiento/evidencias.json no es JSON válido: " + e.message], avisos, resumen: null };
+    }
+    if (!registro || typeof registro !== "object" || Array.isArray(registro)) {
+      return { errores: ["cumplimiento/evidencias.json debe ser un objeto con «controles» y «evidencias»"], avisos, resumen: null };
+    }
+    const evidencias = Array.isArray(registro.evidencias) ? registro.evidencias : [];
+    const controles = Array.isArray(registro.controles) ? registro.controles : [];
+    const detalle = evidencias.map(() => ({ problemas: [], huella: null, archivo: null }));
+    const vistos = new Set();
+    let cumplidas = 0, pendientes = 0;
+
+    for (const [i, ev] of evidencias.entries()) {
+      const id = ev.id || "(sin id)";
+      const pref = "[" + id + "] ";
+      const err = (m, clave = "") => { errores.push(pref + m); detalle[i].problemas.push({ nivel: "error", texto: m, clave }); };
+      const avi = (m, clave = "") => { avisos.push(pref + m); detalle[i].problemas.push({ nivel: "aviso", texto: m, clave }); };
+      if (!ev.id) err("falta el id");
+      else if (vistos.has(id)) err("id repetido");
+      vistos.add(id);
+      const tipo = ev.tipo;
+      if (!TIPOS.has(tipo)) err("tipo desconocido: " + pyStr(tipo) + " (válidos: " + [...TIPOS].sort().join(", ") + ")");
+      const estado = ev.estado;
+      if (estado === "pendiente") { pendientes++; continue; }
+      if (estado !== "cumplida") { err("estado desconocido: " + pyStr(estado) + " (válidos: cumplida, pendiente)"); continue; }
+      cumplidas++;
+
+      for (const campo of OBLIGATORIOS) if (!texto(ev[campo])) err("falta " + campo);
+      if (CON_APROBACION.has(tipo) && !texto(ev.aprobado_por)) err("un " + tipo + " necesita aprobado_por");
+      if (tipo === "prueba-eficacia") {
+        // Cumplir no es asegurar: el resultado de la prueba cuenta, y no la verifica quien opera el control.
+        const resultado = ev.resultado;
+        const verificador = texto(ev.verificado_por);
+        if (typeof resultado !== "string" || !RESULTADOS.has(resultado)) err("una prueba-eficacia necesita resultado (eficaz, degradado o ineficaz)");
+        else if (resultado === "ineficaz") err("el control resultó ineficaz en su prueba del " + pyStr(ev.fecha) + ": corrígelo y vuelve a probarlo", "ineficaz");
+        else if (resultado === "degradado") avi("el control se degradó en su prueba del " + pyStr(ev.fecha) + ": revisa sus indicadores", "degradado");
+        if (!verificador || verificador.toLowerCase() === texto(ev.responsable).toLowerCase())
+          err("una prueba-eficacia necesita verificado_por, distinto del responsable");
+      }
+
+      const f = fecha(ev.fecha);
+      if (ev.fecha && f === null) err("fecha inválida: " + pyStr(ev.fecha));
+      else if (f && f.dia > hoy.dia) err("fecha futura: " + f.iso);
+      const r = fecha(ev.revisar_antes_de);
+      if (ev.revisar_antes_de && r === null) err("revisar_antes_de inválida: " + pyStr(ev.revisar_antes_de));
+      else if (r && r.dia < hoy.dia) err("evidencia vencida desde " + r.iso + ": hay que revisarla y renovarla", "vencida");
+      else if (r && r.dia - hoy.dia <= AVISO_DIAS) avi("vence pronto (" + r.iso + ")", "vence-pronto");
+
+      const ubicacion = texto(ev.ubicacion);
+      if (ubicacion && !esUrl(ubicacion)) {
+        const ruta = normalizar(ubicacion);
+        const encontrado = ruta === null ? null : await fuente.leer(ruta);
+        if (ruta === null) err("la ruta sale fuera del repositorio: " + ubicacion);
+        else if (!encontrado) err("la ruta no existe: " + ubicacion);
+        else if (encontrado.vacia) err("la carpeta está vacía: " + ubicacion + " (git no guarda carpetas vacías: agrega los archivos de la evidencia)");
+        else {
+          detalle[i].archivo = encontrado.tipo === "archivo" ? ruta : null;
+          const huella = texto(ev.sha256).toLowerCase();
+          const esArchivo = encontrado.tipo === "archivo";
+          if (CON_APROBACION.has(tipo) && esArchivo && !huella) err("un " + tipo + " aprobado necesita su huella sha256");
+          else if (huella && esArchivo) {
+            const datos = encontrado.bytes;
+            if (await sha256(datos) !== huella) {
+              const lf = crlfALf(datos);
+              if ([await sha256(lf), await sha256(lfACrlf(lf))].includes(huella)) {
+                detalle[i].huella = "fines-de-linea";
+                err("la huella sha256 no coincide: " + ubicacion + " es el mismo documento,"
+                    + " pero solo cambiaron los fines de línea (git los convirtió: revisa que"
+                    + " cumplimiento/documentos/.gitattributes diga «* -text»)");
+              } else {
+                detalle[i].huella = "no-coincide";
+                err("la huella sha256 no coincide: " + ubicacion
+                    + " cambió después de aprobado (actualiza la huella en un PR aprobado)");
+              }
+            } else detalle[i].huella = "coincide";
+          }
+        }
+      }
+    }
+
+    const cubiertos = new Set();
+    for (const ev of evidencias) if (ev.estado === "cumplida" && ev.resultado !== "ineficaz") for (const ref of (ev.referencias || [])) cubiertos.add(ref);
+    for (const c of controles) {
+      const cid = "id" in c ? pyStr(c.id) : "(sin id)";
+      if (c.aplica === false) {
+        if (!texto(c.justificacion)) errores.push("[" + cid + "] no aplica, pero falta la justificación");
+        continue;
+      }
+      if (!cubiertos.has(cid)) (registro.exigir_cobertura ? errores : avisos).push("[" + cid + "] aplica y todavía no tiene ninguna evidencia cumplida");
+    }
+    return { errores, avisos, resumen: { cumplidas, pendientes, controles: controles.length }, registro, detalle };
+  }
+
+  function lineas({ errores, avisos, resumen }) {
+    const salida = [...avisos.map(x => "AVISO  " + x), ...errores.map(x => "ERROR  " + x)];
+    if (resumen) salida.push(`Evidencias: ${resumen.cumplidas} cumplidas, ${resumen.pendientes} ${resumen.pendientes === 1 ? "pendiente" : "pendientes"}; ${resumen.controles} controles declarados.`);
+    salida.push("Resultado: " + (errores.length ? "FALLA" : "OK"));
+    return salida;
+  }
+
+  return { fecha, normalizar, sha256, leerZip, fuenteDeMapa, verificar, lineas, esUrl };
+})();
+</script>
+
+<script>
+// ------------------------------------------------------------------------------------------------ interfaz
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const hoyLocal = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+const CONCLUSIONES = ["Sin revisar", "Conforme", "Observación", "No conformidad menor", "No conformidad mayor"];
+
+let abierto = null;      // { nombre, tipo, fuente, manifiesto, integridad }
+let res = null;          // resultado de Nucleo.verificar
+let notas = { auditor: "", alcance: "", conclusion: "", controles: {} };
+let claveNotas = null;
+let pestana = "controles";
+
+function mostrarError(texto) { const e = $("#error-carga"); e.textContent = texto; e.hidden = !texto; }
+
+async function abrirZip(nombre, bytes) {
+  const mapa = await Nucleo.leerZip(bytes);
+  let manifiesto = null;
+  if (mapa.has("expediente.json")) {
+    try { manifiesto = JSON.parse(new TextDecoder().decode(mapa.get("expediente.json"))); } catch { manifiesto = null; }
+  }
+  // Integridad: lo que trae el ZIP contra lo que dice su manifiesto.
+  const integridad = { distintos: [], faltan: [], sobran: [] };
+  if (manifiesto && manifiesto.archivos) {
+    for (const [ruta, huella] of Object.entries(manifiesto.archivos)) {
+      if (!mapa.has(ruta)) integridad.faltan.push(ruta);
+      else if (await Nucleo.sha256(mapa.get(ruta)) !== huella) integridad.distintos.push(ruta);
+    }
+    for (const ruta of mapa.keys()) if (!(ruta in manifiesto.archivos) && !["expediente.json", "verificacion.txt"].includes(ruta)) integridad.sobran.push(ruta);
+  }
+  const tipo = manifiesto ? "Expediente de auditoría" : (mapa.has("cumplimiento/evidencias.json") ? "Paquete del árbol (sin documentos)" : "ZIP");
+  await cargar({ nombre, tipo, fuente: Nucleo.fuenteDeMapa(mapa, manifiesto?.directorios || []), manifiesto, integridad: manifiesto ? integridad : null,
+                 huellaRegistro: mapa.has("cumplimiento/evidencias.json") ? await Nucleo.sha256(mapa.get("cumplimiento/evidencias.json")) : "" });
+}
+
+async function abrirCarpeta(archivos) {
+  const mapa = new Map();
+  let raiz = "";
+  for (const f of archivos) {
+    const partes = (f.webkitRelativePath || f.name).split("/");
+    raiz = partes[0];
+    const ruta = partes.slice(1).join("/");
+    if (ruta.startsWith(".git/")) continue;
+    mapa.set(ruta, async () => new Uint8Array(await f.arrayBuffer()));
+  }
+  const reg = mapa.get("cumplimiento/evidencias.json");
+  await cargar({ nombre: raiz + "/", tipo: "Carpeta del repositorio", fuente: Nucleo.fuenteDeMapa(mapa), manifiesto: null, integridad: null,
+                 huellaRegistro: reg ? await Nucleo.sha256(await reg()) : "" });
+}
+
+async function cargar(origen) {
+  abierto = origen;
+  claveNotas = "visor-auditoria:" + (origen.manifiesto?.commit || origen.huellaRegistro || origen.nombre);
+  try { notas = Object.assign({ auditor: "", alcance: "", conclusion: "", controles: {} }, JSON.parse(localStorage.getItem(claveNotas) || "{}")); }
+  catch { notas = { auditor: "", alcance: "", conclusion: "", controles: {} }; }
+  $("#fecha").value = Nucleo.fecha(origen.manifiesto?.generado) ? origen.manifiesto.generado : hoyLocal();
+  await recalcular();
+  $("#carga").hidden = true;
+  $("#contenido").hidden = false;
+}
+
+async function recalcular() {
+  res = await Nucleo.verificar(abierto.fuente, $("#fecha").value || hoyLocal());
+  dibujar();
+}
+
+function guardarNotas() { try { localStorage.setItem(claveNotas, JSON.stringify(notas)); } catch { /* sin almacenamiento */ } }
+
+// ---------------------------------------------------------------------------------------------- estado por control
+function estadoControles() {
+  const reg = res.registro || {};
+  const evidencias = Array.isArray(reg.evidencias) ? reg.evidencias : [];
+  return (Array.isArray(reg.controles) ? reg.controles : []).map(c => {
+    const id = "id" in c ? String(c.id) : "(sin id)";
+    const suyas = evidencias.map((ev, i) => ({ ev, d: res.detalle[i] }))
+      .filter(x => x.ev.estado === "cumplida" && (x.ev.referencias || []).includes(id));
+    let estado, clase;
+    if (c.aplica === false) { estado = String(c.justificacion || "").trim() ? "No aplica" : "No aplica, sin justificación"; clase = String(c.justificacion || "").trim() ? "gris" : "mal"; }
+    else if (!suyas.length) { estado = "Sin evidencia"; clase = "mal"; }
+    else {
+      const conError = suyas.filter(x => x.d.problemas.some(p => p.nivel === "error")).length;
+      const conAviso = suyas.filter(x => x.d.problemas.some(p => p.nivel === "aviso")).length;
+      // Cumplir no es asegurar: una prueba de eficacia fallida pesa más que cualquier otra evidencia del control.
+      const resultado = r => suyas.some(x => x.ev.tipo === "prueba-eficacia" && x.ev.resultado === r);
+      if (resultado("ineficaz")) { estado = "Control ineficaz"; clase = "mal"; }
+      else if (conError === suyas.length) { estado = "Evidencia con problemas"; clase = "mal"; }
+      else if (conError) { estado = "Con observaciones"; clase = "ojo"; }
+      else if (resultado("degradado")) { estado = "Vigente, control degradado"; clase = "ojo"; }
+      else if (conAviso) { estado = "Vigente, vence pronto"; clase = "ojo"; }
+      else { estado = "Con evidencia vigente"; clase = "bien"; }
+    }
+    const pendientes = evidencias.filter(ev => ev.estado === "pendiente" && (ev.referencias || []).includes(id)).length;
+    return { c, id, suyas, estado, clase, pendientes };
+  });
+}
+
+// Los tres pilares (los escribe el árbol en cada control). Un valor que no conoce se muestra tal cual.
+const PILARES = {
+  gobernanza: ["Gobernanza", "Dirección: cómo debe usarse la IA y quién decide"],
+  seguridad: ["Seguridad", "Protección de modelos, datos e infraestructura"],
+  cumplimiento: ["Cumplimiento", "Prueba con evidencias y trazabilidad"],
+  transversal: ["Transversal: eficacia", "Aseguramiento: que los controles sigan funcionando"],
+};
+function chipsPilares(c) {
+  return (Array.isArray(c.pilares) ? c.pilares : []).map(x => {
+    const [nombre, ayuda] = PILARES[x] || [String(x), ""];
+    return `<span class="chip pilar"${ayuda ? ` title="${esc(ayuda)}"` : ""}>${esc(nombre)}</span>`;
+  }).join("");
+}
+
+function chipEvidencia(ev, d) {
+  if (ev.estado === "pendiente") return '<span class="chip gris">Pendiente</span>';
+  const e = d.problemas.filter(p => p.nivel === "error"), a = d.problemas.filter(p => p.nivel === "aviso");
+  if (ev.tipo === "prueba-eficacia" && ev.resultado === "ineficaz") return '<span class="chip mal">Ineficaz</span>';
+  if (e.length) return '<span class="chip mal">Con errores</span>';
+  if (ev.tipo === "prueba-eficacia" && ev.resultado === "degradado") return '<span class="chip ojo">Degradado</span>';
+  if (a.length) return '<span class="chip ojo">Vence pronto</span>';
+  return '<span class="chip bien">Válida</span>';
+}
+
+function chipHuella(d, ev) {
+  if (d.huella === "coincide") return '<span class="chip bien">Huella coincide</span>';
+  if (d.huella === "no-coincide") return '<span class="chip mal">Huella distinta</span>';
+  if (d.huella === "fines-de-linea") return '<span class="chip ojo">Solo cambiaron fines de línea</span>';
+  return ev.sha256 ? '<span class="chip gris">Huella sin comprobar</span>' : "";
+}
+
+function ubicacionHtml(ev, d, i) {
+  const u = String(ev.ubicacion || "").trim();
+  if (!u) return '<span class="sub">—</span>';
+  if (Nucleo.esUrl(u)) return `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u)}</a>`;
+  return `<span class="mono">${esc(u)}</span>` + (d && d.archivo ? ` <button class="no-imprimir" data-ver="${i}">Ver</button>` : "");
+}
+
+// ---------------------------------------------------------------------------------------------- dibujo
+function dibujar() {
+  const m = abierto.manifiesto;
+  const recalculado = res.errores.length ? "FALLA" : "OK";
+  const datos = [
+    ["Archivo", abierto.nombre], ["Tipo", abierto.tipo],
+    ["Commit", m ? (m.commit ? m.commit.slice(0, 12) : "sin git") : "—"],
+    ["Generado", m?.generado || "—"],
+    ["Resultado registrado", m ? m.resultado : "—"],
+    ["Resultado a la fecha de auditoría", recalculado],
+  ];
+  $("#origen").innerHTML = datos.map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("");
+
+  const alertas = [];
+  if (abierto.integridad) {
+    const it = abierto.integridad;
+    if (it.distintos.length || it.faltan.length || it.sobran.length) {
+      alertas.push(`<div class="alerta mal"><b>El contenido no coincide con el manifiesto del expediente.</b> Alguien lo modificó después de generarlo.<ul>${
+        [...it.distintos.map(r => "Distinto: " + r), ...it.faltan.map(r => "Falta: " + r), ...it.sobran.map(r => "No está en el manifiesto: " + r)].map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`);
+    } else {
+      alertas.push('<div class="alerta bien">Los archivos coinciden con el manifiesto del expediente. Esto descarta cambios accidentales, no una falsificación. Para confirmar que el ZIP es el que generó el CI, verifica su atestación con <code>gh attestation verify</code> (ver «Autenticidad» en <code>cumplimiento/README.md</code>).</div>');
+    }
+  }
+  if (m && m.cambios_sin_commit) alertas.push('<div class="alerta ojo"><b>Se generó con cambios sin commit.</b> El contenido no corresponde exactamente al commit indicado.</div>');
+  if (m && m.generado && m.resultado !== recalculado && $("#fecha").value === m.generado) alertas.push(`<div class="alerta mal">El resultado registrado (${esc(m.resultado)}) no coincide con el que calcula este visor (${recalculado}) para la misma fecha.</div>`);
+  if (abierto.tipo.startsWith("Paquete")) alertas.push('<div class="alerta ojo">Este es el paquete que descarga el árbol: no trae los documentos aprobados, así que sus rutas aparecen como inexistentes. Para auditar, abre el expediente o la carpeta del repositorio.</div>');
+  $("#integridad").innerHTML = alertas.join("");
+
+  const ctrl = res.registro ? estadoControles() : [];
+  const aplican = ctrl.filter(x => x.c.aplica !== false);
+  const cif = [
+    [aplican.length, "controles y normas que aplican", ""],
+    [aplican.filter(x => x.clase === "bien").length, "con evidencia vigente", "bien"],
+    [aplican.filter(x => x.clase === "ojo").length, "con observaciones o por vencer", "ojo"],
+    [aplican.filter(x => x.clase === "mal").length, "sin evidencia o con problemas", "mal"],
+    [ctrl.length - aplican.length, "declarados como no aplicables", ""],
+    [res.resumen ? res.resumen.cumplidas : 0, "evidencias cumplidas", ""],
+    [res.resumen ? res.resumen.pendientes : 0, "tareas pendientes", ""],
+    [res.errores.length, "errores del verificador", res.errores.length ? "mal" : "bien"],
+  ];
+  $("#cifras").innerHTML = cif.map(([n, t, c]) => `<div class="cifra ${c}"><b>${n}</b><span>${esc(t)}</span></div>`).join("");
+
+  dibujarControles(ctrl);
+  dibujarEvidencias();
+  dibujarHallazgos();
+  dibujarNotas(ctrl);
+  document.querySelectorAll("#pestanas button").forEach(b => b.classList.toggle("activa", b.dataset.p === pestana));
+  ["controles", "evidencias", "hallazgos", "notas"].forEach(p => { $("#sec-" + p).hidden = p !== pestana; });
+}
+
+// Filtro por pilar, en Controles y en Evidencias (cada pestaña con su selección): «todos», un pilar (conocido o no) o
+// «sin». Trabaja sobre la lista de pilares de cada fila; sin ningún pilar en el registro, no hay filtro.
+let filtroPilar = "todos", filtroPilarEv = "todos";
+const pilaresDe = c => (Array.isArray(c.pilares) ? c.pilares : []).map(String);
+// Una evidencia no trae pilar: tiene los de los controles que cita en «referencias».
+function pilaresEvidencia(ev) {
+  const controles = Array.isArray(res.registro.controles) ? res.registro.controles : [];
+  const refs = Array.isArray(ev.referencias) ? ev.referencias.map(String) : [];
+  return [...new Set(controles.filter(c => refs.includes(String(c.id))).flatMap(pilaresDe))];
+}
+const pasaPilar = (l, f) => f === "todos" || (f === "sin" ? !l.length : l.includes(f));
+function opcionesPilar(listas) {
+  if (!listas.some(l => l.length)) return [];
+  const usados = new Set(listas.flat());
+  const valores = [...Object.keys(PILARES).filter(k => usados.has(k)), ...[...usados].filter(k => !(k in PILARES))];
+  const cuantos = f => listas.filter(l => pasaPilar(l, f)).length;
+  return [["todos", "Todos"], ...valores.map(v => [v, (PILARES[v] ? PILARES[v][0] : v) + " (" + cuantos(v) + ")"]),
+    ...(cuantos("sin") ? [["sin", "Sin pilar (" + cuantos("sin") + ")"]] : [])];
+}
+const filaPilares = (opciones, atributo, actual) => opciones.length ? `<div class="fila filtros no-imprimir" aria-label="Filtrar por pilar">${
+  opciones.map(([v, t]) => `<button ${atributo}="${esc(v)}" class="${v === actual ? "primario" : ""}">${esc(t)}</button>`).join("")}</div>` : "";
+
+function dibujarControles(ctrl) {
+  if (!res.registro) { $("#sec-controles").innerHTML = `<p class="alerta mal">${esc(res.errores[0] || "No hay registro")}</p>`; return; }
+  const opciones = opcionesPilar(ctrl.map(x => pilaresDe(x.c)));
+  if (!opciones.some(([v]) => v === filtroPilar)) filtroPilar = "todos";   // otro expediente sin ese pilar
+  const filas = ctrl.filter(x => pasaPilar(pilaresDe(x.c), filtroPilar)).map(x => {
+    const n = notas.controles[x.id] || { conclusion: "Sin revisar", nota: "" };
+    const evs = x.suyas.map(({ ev, d }) => `<div>${chipEvidencia(ev, d)}<span class="mono">${esc(ev.id)}</span> <span class="sub">${esc(ev.tipo)} · ${esc(ev.responsable || "")}${ev.aprobado_por ? " · aprobó " + esc(ev.aprobado_por) : ""}${ev.resultado ? " · " + esc(ev.resultado) : ""}${ev.verificado_por ? " · verificó " + esc(ev.verificado_por) : ""}</span></div>`).join("");
+    return `<tr>
+      <td><b>${esc(x.id)}</b><div class="sub">${esc(x.c.titulo || "")}</div>${Array.isArray(x.c.pilares) && x.c.pilares.length ? `<div>${chipsPilares(x.c)}</div>` : ""}</td>
+      <td><span class="chip ${x.clase}">${esc(x.estado)}</span>${x.c.aplica === false ? `<div class="sub">${esc(x.c.justificacion || "")}</div>` : ""}</td>
+      <td>${evs || '<span class="sub">—</span>'}${x.pendientes ? `<div class="sub">${x.pendientes} tarea(s) pendiente(s)</div>` : ""}</td>
+      <td><select data-control="${esc(x.id)}">${CONCLUSIONES.map(o => `<option${o === n.conclusion ? " selected" : ""}>${o}</option>`).join("")}</select>
+          <textarea data-nota="${esc(x.id)}" placeholder="Nota del auditor">${esc(n.nota)}</textarea></td>
+    </tr>`;
+  }).join("");
+  $("#sec-controles").innerHTML = `<h2>Aplicabilidad y cobertura</h2>
+    <p class="sub">Cada control o norma declarado en el registro, con las evidencias cumplidas que lo respaldan, evaluadas a la fecha de la auditoría.</p>
+    ${filaPilares(opciones, "data-pilar", filtroPilar)}
+    <div class="tabla"><table><thead><tr><th style="width:24%">Control o norma</th><th style="width:18%">Estado</th><th>Evidencias</th><th style="width:28%">Conclusión del auditor</th></tr></thead><tbody>${filas || '<tr><td colspan="4" class="sub">Ningún control con este filtro.</td></tr>'}</tbody></table></div>`;
+}
+
+let filtroEv = "todas";
+function dibujarEvidencias() {
+  if (!res.registro) { $("#sec-evidencias").innerHTML = ""; return; }
+  const evidencias = res.registro.evidencias || [];
+  const pasa = (ev, d) => filtroEv === "todas" || (filtroEv === "errores" && d.problemas.some(p => p.nivel === "error"))
+    || (filtroEv === "avisos" && d.problemas.some(p => p.clave === "vence-pronto"))
+    || (filtroEv === "eficacia" && d.problemas.some(p => p.clave === "degradado" || p.clave === "ineficaz"))
+    || (filtroEv === "cumplidas" && ev.estado === "cumplida")
+    || (filtroEv === "pendientes" && ev.estado === "pendiente");
+  const pilaresEv = evidencias.map(pilaresEvidencia);
+  const opcionesP = opcionesPilar(pilaresEv);
+  if (!opcionesP.some(([v]) => v === filtroPilarEv)) filtroPilarEv = "todos";
+  const filas = evidencias.map((ev, i) => ({ ev, d: res.detalle[i], i }))
+    .filter(x => pasa(x.ev, x.d) && pasaPilar(pilaresEv[x.i], filtroPilarEv)).map(({ ev, d, i }) => `<tr>
+      <td><span class="mono">${esc(ev.id)}</span><div class="sub">${esc(ev.tarea || "")}</div><div class="sub">${esc((ev.referencias || []).join(" · "))}</div></td>
+      <td>${chipEvidencia(ev, d)}${chipHuella(d, ev)}<div class="sub">${esc(ev.tipo)}</div></td>
+      <td>${ubicacionHtml(ev, d, i)}${ev.prueba ? `<div class="sub">Prueba: ${Nucleo.esUrl(String(ev.prueba)) ? `<a href="${esc(ev.prueba)}" target="_blank" rel="noopener noreferrer">${esc(ev.prueba)}</a>` : esc(ev.prueba)}</div>` : ""}</td>
+      <td>${esc(ev.responsable || "—")}${ev.aprobado_por ? `<div class="sub">Aprobó: ${esc(ev.aprobado_por)}</div>` : ""}${ev.verificado_por ? `<div class="sub">Verificó: ${esc(ev.verificado_por)}${ev.resultado ? " · resultado: " + esc(ev.resultado) : ""}</div>` : ""}</td>
+      <td class="fechas">${esc(ev.fecha || "—")}<div class="sub">Revisar antes de<br>${esc(ev.revisar_antes_de || "—")}</div></td>
+      <td>${d.problemas.length ? `<ul class="problemas">${d.problemas.map(p => `<li class="${p.nivel}">${esc(p.texto)}</li>`).join("")}</ul>` : ""}${ev.criterio ? `<div class="sub">Criterio: ${esc(ev.criterio)}</div>` : ""}${ev.notas ? `<div class="sub">Notas: ${esc(ev.notas)}</div>` : ""}</td>
+    </tr>`).join("");
+  const opciones = [["todas", "Todas"], ["cumplidas", "Cumplidas"], ["errores", "Con errores"], ["avisos", "Vencen pronto"], ["eficacia", "Degradadas o ineficaces"], ["pendientes", "Pendientes"]];
+  $("#sec-evidencias").innerHTML = `<h2>Evidencias</h2>
+    <div class="fila filtros no-imprimir">${opciones.map(([v, t]) => `<button data-filtro="${v}" class="${v === filtroEv ? "primario" : ""}">${t}</button>`).join("")}</div>
+    ${filaPilares(opcionesP, "data-pilar-ev", filtroPilarEv)}
+    <div class="tabla"><table><thead><tr><th>Evidencia</th><th>Estado</th><th>Ubicación</th><th>Responsable</th><th>Fechas</th><th>Problemas</th></tr></thead>
+    <tbody>${filas || '<tr><td colspan="6" class="sub">Ninguna con este filtro.</td></tr>'}</tbody></table></div>`;
+}
+
+function dibujarHallazgos() {
+  const reg = abierto.manifiesto ? `<p class="sub">El expediente registró <b>${esc(abierto.manifiesto.resultado)}</b> el ${esc(abierto.manifiesto.generado)} (${(abierto.manifiesto.errores || []).length} errores, ${(abierto.manifiesto.avisos || []).length} avisos). Abajo, lo que da hoy el visor para la fecha elegida, con las mismas reglas del verificador.</p>` : "";
+  const items = [...res.errores.map(x => `<li class="error">ERROR ${esc(x)}</li>`), ...res.avisos.map(x => `<li class="aviso">AVISO ${esc(x)}</li>`)].join("");
+  $("#sec-hallazgos").innerHTML = `<h2>Resultado del verificador</h2>${reg}<ul class="lista-hallazgos">${items || "<li>Sin errores ni avisos.</li>"}</ul>
+    <p class="sub mono">${esc(Nucleo.lineas(res).slice(-2).join(" · "))}</p>`;
+}
+
+function dibujarNotas(ctrl) {
+  const cuenta = CONCLUSIONES.map(c => [c, ctrl.filter(x => (notas.controles[x.id]?.conclusion || "Sin revisar") === c).length]);
+  $("#sec-notas").innerHTML = `<h2>Conclusión del auditor</h2>
+    <div class="fila"><label>Auditor <input type="text" data-general="auditor" value="${esc(notas.auditor)}"></label>
+      <label style="flex:1">Alcance <input type="text" data-general="alcance" value="${esc(notas.alcance)}" style="width:100%"></label></div>
+    <p>${cuenta.map(([c, n]) => `<span class="chip ${c === "Conforme" ? "bien" : c.startsWith("No conformidad") ? "mal" : c === "Observación" ? "ojo" : "gris"}">${esc(c)}: ${n}</span>`).join(" ")}</p>
+    <label>Conclusión general<textarea data-general="conclusion" style="min-height:120px">${esc(notas.conclusion)}</textarea></label>
+    <p class="sub">Las notas se guardan solo en este navegador, asociadas a este expediente. Expórtalas para conservarlas.</p>`;
+}
+
+function verArchivo(i) {
+  const ev = res.registro.evidencias[i], ruta = res.detalle[i].archivo;
+  abierto.fuente.leer(ruta).then(async r => {
+    const bytes = r.bytes, huella = await Nucleo.sha256(bytes);
+    $("#ver-titulo").textContent = ruta;
+    const cuerpo = $("#ver-cuerpo"); cuerpo.textContent = "";
+    const info = document.createElement("p"); info.className = "sub";
+    info.textContent = `${bytes.length} bytes · SHA-256 ${huella}` + (ev.sha256 ? (huella === String(ev.sha256).toLowerCase() ? " · coincide con la registrada" : " · NO coincide con la registrada (" + ev.sha256 + ")") : "");
+    cuerpo.appendChild(info);
+    const ext = ruta.split(".").pop().toLowerCase();
+    const imagen = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp" }[ext];
+    if (imagen) {
+      const img = document.createElement("img"); img.alt = ruta; img.src = URL.createObjectURL(new Blob([bytes], { type: imagen })); cuerpo.appendChild(img);
+    } else {
+      let txt = null; try { txt = new TextDecoder("utf-8", { fatal: true }).decode(bytes); } catch { txt = null; }
+      const pre = document.createElement("pre"); pre.textContent = txt ?? "Archivo binario: no se muestra. Su huella está arriba."; cuerpo.appendChild(pre);
+    }
+    $("#ver").showModal();
+  });
+}
+
+// ---------------------------------------------------------------------------------------------- exportar
+function descargar(nombre, texto, tipo) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([texto], { type: tipo })); a.download = nombre; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+function informe() {
+  const m = abierto.manifiesto, ctrl = estadoControles(), f = $("#fecha").value;
+  const l = [`# Informe de auditoría de cumplimiento`, "",
+    `- Expediente: ${abierto.nombre} (${abierto.tipo})`, `- Commit: ${m?.commit || "—"}${m?.cambios_sin_commit ? " (con cambios sin commit)" : ""}`,
+    `- Generado: ${m?.generado || "—"} · resultado registrado: ${m?.resultado || "—"}`, `- Fecha de la auditoría: ${f} · resultado a esa fecha: ${res.errores.length ? "FALLA" : "OK"}`,
+    `- Auditor: ${notas.auditor || "—"}`, `- Alcance: ${notas.alcance || "—"}`, ""];
+  if (abierto.integridad) {
+    const it = abierto.integridad, malo = it.distintos.length + it.faltan.length + it.sobran.length;
+    l.push(malo ? `**Integridad:** el contenido no coincide con el manifiesto (${malo} archivos).` : "**Integridad:** los archivos coinciden con el manifiesto del expediente.", "");
+  }
+  l.push("## Conclusión general", "", notas.conclusion || "—", "", "## Controles y normas", "", "| Control o norma | Estado | Conclusión | Nota |", "|---|---|---|---|");
+  const celda = s => String(s || "").replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
+  ctrl.forEach(x => { const n = notas.controles[x.id] || {}; l.push(`| ${celda(x.id)} | ${celda(x.estado)} | ${celda(n.conclusion || "Sin revisar")} | ${celda(n.nota)} |`); });
+  l.push("", "## Resultado del verificador", "", "```", ...Nucleo.lineas(res), "```", "");
+  return l.join("\n");
+}
+
+// ---------------------------------------------------------------------------------------------- eventos
+$("#abrir-zip").onclick = () => $("#archivo-zip").click();
+$("#abrir-carpeta").onclick = () => $("#archivo-carpeta").click();
+$("#archivo-zip").onchange = async e => { const f = e.target.files[0]; if (f) await intentar(async () => abrirZip(f.name, new Uint8Array(await f.arrayBuffer()))); e.target.value = ""; };
+$("#archivo-carpeta").onchange = async e => { if (e.target.files.length) await intentar(() => abrirCarpeta([...e.target.files])); e.target.value = ""; };
+const zona = $("#zona");
+zona.addEventListener("dragover", e => { e.preventDefault(); zona.classList.add("encima"); });
+zona.addEventListener("dragleave", () => zona.classList.remove("encima"));
+zona.addEventListener("drop", async e => {
+  e.preventDefault(); zona.classList.remove("encima");
+  const f = e.dataTransfer.files[0]; if (f) await intentar(async () => abrirZip(f.name, new Uint8Array(await f.arrayBuffer())));
+});
+async function intentar(fn) { mostrarError(""); try { await fn(); } catch (err) { mostrarError("No se pudo abrir: " + err.message); } }
+
+$("#fecha").onchange = () => { if (Nucleo.fecha($("#fecha").value)) recalcular(); };
+$("#cerrar").onclick = () => { abierto = null; res = null; $("#contenido").hidden = true; $("#carga").hidden = false; };
+$("#imprimir").onclick = () => window.print();
+$("#exportar-md").onclick = () => descargar("informe-auditoria-" + $("#fecha").value + ".md", informe(), "text/markdown");
+$("#exportar-json").onclick = () => descargar("notas-auditoria-" + $("#fecha").value + ".json",
+  JSON.stringify({ expediente: abierto.nombre, commit: abierto.manifiesto?.commit || null, fecha_auditoria: $("#fecha").value, ...notas }, null, 2) + "\n", "application/json");
+$("#pestanas").onclick = e => { const b = e.target.closest("button"); if (b) { pestana = b.dataset.p; dibujar(); } };
+$("#ver-cerrar").onclick = () => $("#ver").close();
+
+document.addEventListener("click", e => {
+  const ver = e.target.closest("[data-ver]"); if (ver) return verArchivo(Number(ver.dataset.ver));
+  const fil = e.target.closest("[data-filtro]"); if (fil) { filtroEv = fil.dataset.filtro; dibujarEvidencias(); }
+  const pil = e.target.closest("[data-pilar]"); if (pil) { filtroPilar = pil.dataset.pilar; dibujarControles(estadoControles()); }
+  const pev = e.target.closest("[data-pilar-ev]"); if (pev) { filtroPilarEv = pev.dataset.pilarEv; dibujarEvidencias(); }
+});
+document.addEventListener("change", e => {
+  const c = e.target.dataset.control;
+  if (c !== undefined) { notas.controles[c] = Object.assign(notas.controles[c] || {}, { conclusion: e.target.value }); guardarNotas(); dibujarNotas(estadoControles()); }
+});
+document.addEventListener("input", e => {
+  const n = e.target.dataset.nota, g = e.target.dataset.general;
+  if (n !== undefined) { notas.controles[n] = Object.assign(notas.controles[n] || { conclusion: "Sin revisar" }, { nota: e.target.value }); guardarNotas(); }
+  if (g !== undefined) { notas[g] = e.target.value; guardarNotas(); }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recorrido · Del árbol de decisión a la auditoría</title>
+<style>
+  :root {
+    --fondo: #f6f7f9; --panel: #ffffff; --texto: #1d2330; --suave: #5b6475; --borde: #dde1e8;
+    --acento: #2f5bd3; --acento-suave: #e8eefc;
+    --rojo: #c0362c; --ambar: #a86400; --verde: #23804a; --verde-suave: #e6f4ec; --ambar-suave: #fdf3e2;
+    --term-fondo: #0f1218; --term-texto: #d6dbe5; --term-rojo: #ff7b70; --term-verde: #5fd08f; --term-ambar: #f0b14a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fondo: #12151b; --panel: #1a1f28; --texto: #e6e9ef; --suave: #9aa3b5; --borde: #2c3341;
+      --acento: #7b9cff; --acento-suave: #222d47;
+      --rojo: #ff7b70; --ambar: #f0b14a; --verde: #5fd08f; --verde-suave: #183324; --ambar-suave: #3a2c14;
+      --term-fondo: #0b0d12;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+  body { margin: 0; background: var(--fondo); color: var(--texto); line-height: 1.55;
+         font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  code { font: 0.88em ui-monospace, "Cascadia Mono", Consolas, monospace; background: var(--acento-suave);
+         padding: 1px 5px; border-radius: 4px; }
+  a { color: var(--acento); }
+
+  .marco { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 32px; max-width: 1280px;
+           margin: 0 auto; padding: 32px 24px 80px; }
+  nav { position: sticky; top: 16px; align-self: start; max-height: calc(100vh - 32px); overflow: auto;
+        font-size: 14px; padding-right: 4px; }
+  nav .nav-tit { font-weight: 700; margin: 0 0 12px; }
+  nav .nav-acto { margin: 18px 0 6px; font-size: 12px; font-weight: 700; text-transform: uppercase;
+                  letter-spacing: .05em; color: var(--acento); }
+  nav ol { margin: 0; padding-left: 26px; color: var(--suave); }
+  nav li { margin: 3px 0; }
+  nav a { color: var(--texto); text-decoration: none; }
+  nav a:hover, nav a.activo { color: var(--acento); }
+  nav a.activo { font-weight: 600; }
+  nav .nav-extra { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--borde); }
+
+  header h1 { font-size: 32px; line-height: 1.2; margin: 0 0 12px; }
+  header .lead { font-size: 18px; color: var(--suave); max-width: 760px; margin: 0 0 20px; }
+  .caso { background: var(--panel); border: 1px solid var(--borde); border-radius: 12px; padding: 18px 22px; margin: 0 0 16px; }
+  .caso h2 { font-size: 15px; margin: 0 0 8px; }
+  .caso ul { margin: 0; padding-left: 20px; }
+  .nota { font-size: 14px; color: var(--suave); margin: 0 0 8px; }
+
+  .flujo { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 24px 0 8px; }
+  .flujo a { display: block; text-decoration: none; color: inherit; background: var(--panel); border: 1px solid var(--borde);
+             border-top: 4px solid var(--acento); border-radius: 10px; padding: 14px 16px; }
+  .flujo a:hover { border-color: var(--acento); }
+  .flujo b { display: block; font-size: 15px; }
+  .flujo span { font-size: 13.5px; color: var(--suave); }
+
+  .acto { margin: 56px 0 8px; padding-top: 8px; }
+  .acto-num { margin: 0; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--acento); }
+  .acto h2 { font-size: 26px; margin: 2px 0 6px; }
+  .acto p { margin: 0; color: var(--suave); }
+
+  .paso { background: var(--panel); border: 1px solid var(--borde); border-radius: 14px; padding: 22px 24px; margin: 20px 0; }
+  .paso-cab { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .paso-num { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--acento); color: #fff;
+              display: grid; place-items: center; font-weight: 700; font-size: 15px; }
+  .paso h3 { margin: 0; font-size: 20px; }
+  .paso-texto p { margin: 8px 0; max-width: 860px; }
+  .etiqueta { display: inline-block; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+              padding: 2px 8px; border-radius: 999px; margin-right: 4px; vertical-align: 1px; }
+  .etiqueta.haces { background: var(--acento-suave); color: var(--acento); }
+  .etiqueta.pasa { background: var(--verde-suave); color: var(--verde); }
+  .captura { display: block; margin: 16px 0 4px; border: 1px solid var(--borde); border-radius: 10px; overflow: hidden;
+             max-height: 720px; overflow-y: auto; cursor: zoom-in; background: #12151b; }
+  .captura img { display: block; width: 100%; height: auto; }
+  .paso-pie { display: flex; justify-content: space-between; margin-top: 14px; font-size: 14px; }
+  .paso-pie a { text-decoration: none; }
+
+  .terminal { margin: 16px 0 4px; border-radius: 10px; overflow: hidden; background: var(--term-fondo); border: 1px solid #262c38; }
+  .terminal .barra { display: flex; align-items: center; gap: 6px; padding: 8px 12px; background: #1b2029; }
+  .terminal .barra i { width: 11px; height: 11px; border-radius: 50%; background: #3a4150; }
+  .terminal .barra span { margin-left: 8px; font-size: 12px; color: #8b93a5; }
+  .terminal pre { margin: 0; padding: 14px 16px; overflow-x: auto; color: var(--term-texto);
+                  font: 13px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; }
+  .terminal .cmd { color: #fff; font-weight: 600; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .terminal .prompt { color: var(--term-verde); }
+  .terminal .mal { color: var(--term-rojo); }
+  .terminal .bien { color: var(--term-verde); }
+  .terminal .aviso { color: var(--term-ambar); }
+
+  .cierre { background: var(--panel); border: 1px solid var(--borde); border-radius: 14px; padding: 24px; margin: 56px 0 20px; }
+  .cierre h2 { margin: 0 0 6px; font-size: 24px; }
+  table { border-collapse: collapse; width: 100%; margin: 14px 0 0; font-size: 15px; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-top: 1px solid var(--borde); }
+  th { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); border-top: 0; }
+  .limites { background: var(--ambar-suave); border-color: transparent; }
+  .limites h2 { color: var(--ambar); }
+  .limites li { margin: 6px 0; }
+
+  #visor { position: fixed; inset: 0; background: rgba(5, 7, 10, .92); display: none; overflow: auto; z-index: 10;
+           cursor: zoom-out; padding: 24px; }
+  #visor.abierto { display: block; }
+  #visor img { display: block; margin: 0 auto; max-width: 100%; }
+  #visor p { color: #c9cfdb; text-align: center; font-size: 14px; margin: 0 0 12px; }
+
+  @media (max-width: 900px) {
+    .marco { grid-template-columns: 1fr; }
+    nav { position: static; max-height: none; }
+    .flujo { grid-template-columns: 1fr; }
+  }
+  @media print {
+    nav, .paso-pie, #visor { display: none !important; }
+    .marco { display: block; }
+    .paso, .cierre { break-inside: avoid; }
+    .captura { max-height: none; }
+  }
+</style>
+</head>
+<body>
+<div class="marco">
+  <nav aria-label="Pasos del recorrido">
+    <p class="nav-tit">Recorrido en {{TOTAL}} pasos</p>
+    {{NAV}}
+    <div class="nav-extra">
+      <a href="#auditor">Lo que ve el auditor</a><br>
+      <a href="#limites">Lo que este recorrido no muestra</a><br>
+      <a href="recorrido/paquete-ejemplo.zip">Descargar el paquete del ejemplo</a><br>
+      <a href="recorrido/expediente-ejemplo.zip">Descargar el expediente del ejemplo</a><br>
+      <a href="visor-auditoria.html">Abrir el visor de auditoría</a><br>
+      <a href="arbol-de-decision.html">Abrir el árbol de decisión</a>
+    </div>
+  </nav>
+
+  <main>
+    <header>
+      <h1>Del árbol de decisión a la auditoría</h1>
+      <p class="lead">Un caso completo, paso a paso: qué normas te aplican, cómo se implementa cada una, cómo queda la
+        evidencia y cómo el CI la verifica en cada cambio. Las capturas y las salidas de terminal son reales.</p>
+      <div class="caso">
+        <h2>El caso de ejemplo</h2>
+        <ul>
+          <li>Una empresa que ofrece un asistente conversacional con IA a bancos (es <b>proveedora</b>, no lo usa solo internamente).</li>
+          <li>Opera en la <b>Unión Europea</b> y en <b>Colombia</b>, trata datos personales y sus clientes exigen <b>ISO/IEC 27001</b> por contrato.</li>
+          <li>Desarrolla su propio software, así que le aplican los diez controles de desarrollo seguro (8.25 a 8.34).</li>
+        </ul>
+      </div>
+      <p class="nota">Cómo se generó: las capturas salen de <code>arbol-de-decision.html</code> en Chrome sin interfaz,
+        con la fecha fija en el 12 de diciembre de 2026. Las salidas de terminal salen de un repositorio de prueba donde se
+        descomprimió el paquete que genera esa misma página, y se corrieron con las imágenes de Docker que usan los flujos.
+        La ruta local se muestra como <code>$PWD</code>, que es lo que ejecuta el CI.</p>
+      <div class="flujo">
+        <a href="#acto-decidir"><b>1 · Decidir</b><span>13 preguntas → las normas que te aplican, con su motivo.</span></a>
+        <a href="#acto-implementar"><b>2 · Implementar</b><span>Un subárbol por norma → tareas → evidencia con aprobación, vigencia y huella.</span></a>
+        <a href="#acto-repositorio"><b>3 · Verificar en el CI</b><span>El paquete va al repositorio y cada PR revisa evidencias, secretos y dependencias.</span></a>
+        <a href="#acto-auditar"><b>4 · Auditar</b><span>Cada ejecución deja un expediente que el auditor revisa en un visor de solo lectura.</span></a>
+      </div>
+    </header>
+
+    {{PASOS}}
+
+    <section class="cierre" id="auditor">
+      <h2>Lo que ve el auditor</h2>
+      <p>Al final, cada pregunta típica de una auditoría tiene una respuesta que se puede comprobar, no solo una declaración.</p>
+      <table>
+        <thead><tr><th>Pregunta del auditor</th><th>Dónde está la respuesta</th></tr></thead>
+        <tbody>
+          <tr><td>¿Por qué aplican estas normas y no otras?</td><td>Cada norma del resultado dice «Porque respondiste…»; el estado completo queda en <code>cumplimiento/estado-arbol.json</code>.</td></tr>
+          <tr><td>¿Qué controles aplican y por qué se excluye alguno?</td><td><code>evidencias.json</code> declara cada control con <code>aplica</code> y su justificación; el verificador falla si un control excluido no la tiene.</td></tr>
+          <tr><td>¿Quién aprobó este documento y es la versión aprobada?</td><td>El registro guarda el aprobador y la huella SHA-256; si el archivo cambia sin una nueva aprobación, el CI falla (paso 17).</td></tr>
+          <tr><td>¿La evidencia está vigente?</td><td>Cada evidencia tiene «revisar antes de»; vencida, el CI falla (paso 15) y el árbol la marca (paso 10). El CI corre cada lunes aunque nadie toque el repositorio.</td></tr>
+          <tr><td>¿Cómo sé que las puertas automáticas funcionan?</td><td>La historia del CI: ejecuciones que fallaron ante un secreto (paso 19) o una dependencia vulnerable (paso 21).</td></tr>
+          <tr><td>¿Qué amenazas propias de la IA se consideraron?</td><td>El modelo de amenazas aprobado, con su huella: cada amenaza con lo que logra el atacante, su mitigación, la prueba que la verifica y su estado, y las que no aplican con su motivo (pasos 12, 23 y 24).</td></tr>
+          <tr><td>¿Los controles siguen funcionando, o solo existen?</td><td>Las pruebas de eficacia: fechadas, con su resultado y verificadas por alguien que no opera el control. Si una resulta ineficaz, el CI falla hasta que se corrige y se vuelve a probar (pasos 25 y 26).</td></tr>
+          <tr><td>¿Cómo lo reviso sin acceso al repositorio ni instalar nada?</td><td>El expediente del CI en <code>visor-auditoria.html</code>: control por control, con la fecha de la auditoría que elijas, las huellas comprobadas y un informe exportable (pasos 27 a 30).</td></tr>
+          <tr><td>¿Quién decide que un cambio entra?</td><td>La plantilla de PR, <code>CODEOWNERS</code> y la guía <code>proteger-rama.md</code> del paquete (controles 8.30 y 8.32).</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="cierre limites" id="limites">
+      <h2>Lo que este recorrido no muestra</h2>
+      <ul>
+        <li><b>Una ejecución en GitHub Actions.</b> Aquí se corrieron los mismos comandos con las mismas imágenes, fuera de un runner. Aparte, el 15 de diciembre de 2026, el paquete de ejemplo se subió a un repositorio temporal de GitHub: <code>seguridad-del-codigo</code> pasó, <code>cumplimiento</code> falló (al paquete le faltan los documentos) y aun así guardó el expediente.</li>
+        <li><b>La protección de rama.</b> Se probó en ese mismo repositorio, no en este recorrido: la API aceptó el JSON de <code>proteger-rama.md</code>, rechazó el push directo y el forzado a <code>main</code>, y el PR no se pudo fusionar sin la aprobación de otra persona.</li>
+        <li><b>La firma del expediente.</b> El flujo atesta el expediente solo en <code>main</code> de un repositorio público, así que aquí no aparece. Se probó aparte, el 15 de diciembre de 2026: <code>gh attestation verify</code> aceptó el ZIP descargado por la API y lo rechazó con un byte alterado o con otro commit; en un PR la firma se omitió.</li>
+        <li><b>La renovación del paso 16, el modelo de amenazas del paso 24 y las pruebas de eficacia de los pasos 25 y 26</b> se registraron editando el JSON; en la práctica se registran en el árbol y se vuelve a exportar (el paso 25 muestra cómo queda allí).</li>
+        <li><b>Los casos de ataque contra el asistente.</b> El modelo de amenazas los deja como tarea abierta; el recorrido no tiene un asistente real que atacar.</li>
+        <li><b>Las referencias legales</b> (artículos, leyes de cada país) orientan; no reemplazan la revisión de un abogado.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<div id="visor" role="dialog" aria-label="Captura ampliada"><p>Clic o Esc para cerrar</p><img alt=""></div>
+
+<script>
+  // Ampliar capturas.
+  const visor = document.getElementById("visor");
+  document.querySelectorAll("[data-ampliar]").forEach(a => a.addEventListener("click", e => {
+    e.preventDefault();
+    visor.querySelector("img").src = a.href;
+    visor.querySelector("img").alt = a.querySelector("img").alt;
+    visor.classList.add("abierto");
+  }));
+  const cerrar = () => visor.classList.remove("abierto");
+  visor.addEventListener("click", cerrar);
+
+  // Marcar en el índice el paso visible.
+  const enlaces = new Map([...document.querySelectorAll("nav ol a")].map(a => [a.getAttribute("href").slice(1), a]));
+  const observador = new IntersectionObserver(entradas => entradas.forEach(e => {
+    if (!e.isIntersecting) return;
+    enlaces.forEach(a => a.classList.remove("activo"));
+    const a = enlaces.get(e.target.id); if (a) a.classList.add("activo");
+  }), { rootMargin: "-40% 0px -55% 0px" });
+  document.querySelectorAll(".paso").forEach(p => observador.observe(p));
+
+  // Flechas del teclado: paso anterior y siguiente.
+  const pasos = [...document.querySelectorAll(".paso")];
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") return cerrar();
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    if (visor.classList.contains("abierto")) return;
+    const y = window.scrollY + 40;
+    let i = pasos.findIndex(p => p.offsetTop > y);
+    if (i === -1) i = pasos.length;
+    const destino = e.key === "ArrowRight" ? pasos[i] : pasos[Math.max(0, i - 2)];
+    if (destino) { e.preventDefault(); destino.scrollIntoView(); }
+  });
+</script>
+</body>
+</html>
