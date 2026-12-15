@@ -9,7 +9,8 @@ Hace, en orden:
   2. Exporta el paquete de cumplimiento (.zip) que genera la página y llena el modelo de amenazas con su plantilla.
   3. Por cada paso del navegador, comprueba que no haya errores de JavaScript y toma la captura.
   4. Exporta otra vez el paquete después de registrar en el árbol la renovación (paso 16), el modelo de amenazas
-     (paso 24) y la prueba de eficacia (pasos 25 y 26), y corre recorrido.sh con esos paquetes (git, unzip, python y Docker); guarda la salida de cada comando.
+     (paso 24), la prueba de eficacia (pasos 25 y 26) y los casos de ataque con el modelo 1.1 (paso 28), y corre
+     recorrido.sh con esos paquetes (git, unzip, python y Docker); guarda la salida de cada comando.
   5. Abre en visor-auditoria.html el expediente que generó recorrido.sh (y una copia alterada) y toma sus capturas.
   6. Escribe recorrido.html y guarda el paquete y el expediente del ejemplo en recorrido/.
 
@@ -27,7 +28,7 @@ import sys
 import tempfile
 import zipfile
 
-from llenar_modelo_amenazas import llenar
+from llenar_modelo_amenazas import con_casos_de_ataque, llenar
 
 FECHA = "2026-12-12"
 FUENTE = pathlib.Path(__file__).resolve().parent
@@ -36,16 +37,19 @@ ARBOL = CARPETA / "arbol-de-decision.html"
 DESTINO = CARPETA / "recorrido.html"
 CAPTURAS = CARPETA / "recorrido"
 PAQUETE = CAPTURAS / "paquete-ejemplo.zip"   # el mismo que usa la parte de terminal; se enlaza desde la página
-EXPEDIENTE = CAPTURAS / "expediente-ejemplo.zip"   # el que genera el paso 27; se abre en el visor
+EXPEDIENTE = CAPTURAS / "expediente-ejemplo.zip"   # el que genera el paso 29; se abre en el visor
 VISOR = CARPETA / "visor-auditoria.html"
-ALTERADO = "cumplimiento/documentos/ciclo-desarrollo-seguro.md"   # el documento que se altera para el paso 30
+ALTERADO = "cumplimiento/documentos/ciclo-desarrollo-seguro.md"   # el documento que se altera para el paso 32
 # Pasos del visor: qué expediente abre y tamaño de la ventana.
 VENTANAS_VISOR = {"v1": (1400, 1750), "v2": (1400, 1000), "v3": (1400, 1050)}
 # Paso del arnés y tamaño de ventana de su captura (ancho, alto).
 VENTANAS = {"p01": (1400, 1000), "p02": (1400, 1000), "p03": (1400, 1500), "p04": (1400, 1250), "p05": (1400, 1250),
             "p06": (1400, 1500), "p07": (1400, 1000), "p08": (1400, 1450), "p09": (1400, 1150), "p10": (1400, 800),
-            "p11": (1400, 1500), "p12": (1400, 1600), "p13": (1400, 900), "p14": (1400, 800), "p15": (1400, 1450)}
-CON_MODELO = {"p15", "zip-amenazas", "zip-ineficaz", "zip-eficaz"}   # pasos del arnés que reciben el modelo de amenazas terminado
+            "p11": (1400, 1500), "p12": (1400, 1600), "p13": (1400, 900), "p14": (1400, 800), "p15": (1400, 1450),
+            "p16": (1400, 1000)}
+# Pasos del arnés que reciben el modelo de amenazas aprobado; #zip-ataques recibe además su versión 1.1 (paso 28).
+CON_MODELO = {"p15", "zip-amenazas", "zip-ineficaz", "zip-eficaz", "zip-ataques"}
+REEXPORTADOS = ("zip-renovado", "zip-amenazas", "zip-ineficaz", "zip-eficaz", "zip-ataques")   # pasos 16, 24, 25, 26 y 28
 AMENAZAS = "cumplimiento/plantillas/modelo-amenazas-ia.md"
 
 
@@ -327,6 +331,26 @@ PASOS = [
      "las dos pruebas, la que falló y la que pasó. Una prueba de eficacia vence a los 3 meses: el CI pedirá la "
      "siguiente.",
      term("t13", "Terminal · salida sin las líneas AVISO")),
+    ("repositorio", "Los casos de ataque encuentran un defecto",
+     "El modelo de amenazas del paso 24 dejó abierta la inyección hasta tener casos de ataque en el CI. La tarea que "
+     "los pide trae una plantilla, <code>casos-ataque-ia.py</code>, armada con las piezas de IA del asistente: casos "
+     "directos (la orden en el mensaje) e indirectos (la orden escondida en un documento publicado). La copias a "
+     "<code>pruebas/test_ataques_ia.py</code>, la conectas al asistente y la corres.",
+     "Los casos no usan el modelo real: usan uno simulado que <b>siempre obedece</b> al atacante, el peor caso. Así "
+     "prueban lo que no depende del modelo: que el daño quede contenido. Los permisos y el escape del HTML aguantan, "
+     "pero dos casos fallan: el asistente deja pasar una <b>imagen de Markdown</b> cuya dirección lleva datos a otro "
+     "sitio, y una imagen se carga sola, sin que nadie haga clic. El modelo de amenazas decía que esa salida estaba "
+     "mitigada («sin enlaces ni imágenes»); la prueba mostró que no.",
+     captura("p16", "Ficha de la tarea de casos de ataque con su plantilla") + term("t16")),
+    ("repositorio", "Corriges el asistente y cierras las amenazas",
+     "Haces que el asistente quite los enlaces y las imágenes antes de mostrar la respuesta. Con los casos en verde, "
+     "registras en el árbol la ejecución del CI en la tarea de los casos de ataque, actualizas el modelo de amenazas "
+     "(versión 1.1, aprobada de nuevo) y vuelves a exportar el paquete (aquí, <code>paquete-ataques.zip</code>).",
+     "Los cinco casos pasan. En el modelo, la inyección directa e indirecta pasa de «abierta» a <b>«contenida»</b>: el "
+     "modelo puede obedecer, pero no ve datos de otros clientes ni muestra contenido activo. Lo que no se puede "
+     "contener queda dicho como <b>riesgo residual aceptado</b>: si un documento publicado miente, el asistente puede "
+     "repetirlo. Estos casos no prueban que el modelo real resista la inyección; eso cambia con cada versión del modelo.",
+     term("t17") + term("t18", "Terminal · salida sin las líneas AVISO")),
     ("auditar", "El CI arma el expediente",
      "El flujo <code>cumplimiento</code> corre el verificador con <code>--expediente</code> y sube el ZIP como artefacto, "
      "también cuando la verificación falla.",
@@ -340,7 +364,7 @@ PASOS = [
      "Ve el commit, el resultado que registró el CI y el que da el visor para la <b>fecha de la auditoría</b> (puede "
      "cambiarla para ver qué estaba vigente ese día). Cada control aparece con sus evidencias y su estado, y el auditor "
      "anota su conclusión; las notas quedan en su navegador y se exportan como informe. Aquí muchos controles salen "
-     "«Sin evidencia» porque el ejemplo solo registró nueve.",
+     "«Sin evidencia» porque el ejemplo solo registró diez evidencias.",
      captura("v1", "Visor de auditoría con el expediente abierto")),
     ("auditar", "Revisa cada documento",
      "En «Evidencias» pulsa «Ver» en el ciclo de desarrollo seguro.",
@@ -417,14 +441,18 @@ def main():
         plantilla = zipfile.ZipFile(io.BytesIO(datos)).read(AMENAZAS).decode("utf-8")
         modelo = llenar(plantilla, FECHA).encode("utf-8")
         (tmp / "modelo-amenazas-ia.md").write_bytes(modelo)
-        fragmento = lambda paso: paso + (":" + base64.urlsafe_b64encode(modelo).decode() if paso in CON_MODELO else "")
+        modelo_1_1 = con_casos_de_ataque(modelo.decode("utf-8"), FECHA).encode("utf-8")   # paso 28
+        (tmp / "modelo-amenazas-ia-1.1.md").write_bytes(modelo_1_1)
+        b64 = lambda datos: ":" + base64.urlsafe_b64encode(datos).decode()
+        fragmento = lambda paso: (paso + (b64(modelo) if paso in CON_MODELO else "")
+                                  + (b64(modelo_1_1) if paso == "zip-ataques" else ""))
         CAPTURAS.mkdir(exist_ok=True)
         for paso, (ancho, alto) in VENTANAS.items():
             revisar(a.chrome, tmp, f"{url}#{fragmento(paso)}")
             chrome(a.chrome, tmp, f"{url}#{fragmento(paso)}", f"--window-size={ancho},{alto}",
                    f"--screenshot={CAPTURAS / (paso + '.png')}")
             print("captura", paso)
-        for paso in ("zip-renovado", "zip-amenazas", "zip-ineficaz", "zip-eficaz"):   # reexportados en los pasos 16, 24, 25 y 26
+        for paso in REEXPORTADOS:
             (tmp / f"paquete-{paso[4:]}.zip").write_bytes(exportar(a.chrome, tmp, f"{url}#{fragmento(paso)}"))
         subprocess.run([a.bash, str(FUENTE / "recorrido.sh"), tmp.as_posix(), FECHA], check=True, timeout=1200)
         expediente = (tmp / "expediente-cumplimiento.zip").read_bytes()

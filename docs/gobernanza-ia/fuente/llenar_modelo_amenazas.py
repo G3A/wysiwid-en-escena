@@ -47,3 +47,33 @@ def llenar(plantilla, hoy):
     if texto == plantilla or "| A1 | " not in texto or "Fecha de aprobación | " + hoy not in texto:
         raise ValueError("la plantilla del modelo de amenazas cambió: revisa llenar_modelo_amenazas.py")
     return texto
+
+
+CASOS = "pruebas/test_ataques_ia.py en el CI"
+FILAS_1_1 = {   # pasos 27 y 28: los casos de ataque cierran A1 y A2 y corrigen A3, que no estaba mitigada
+    "A1": (FILAS["A1"][0], FILAS["A1"][1], CASOS + " (inyección directa)", "Líder técnico",
+           "Contenida: aunque el modelo obedezca, no ve datos de otros ni muestra contenido activo"),
+    "A2": (FILAS["A2"][0], FILAS["A2"][1], CASOS + " (inyección indirecta)", "Líder técnico",
+           "Contenida; riesgo residual aceptado: respuestas falsas si un documento publicado miente (A6)"),
+    "A3": (FILAS["A3"][0], "La respuesta se escapa y se le quitan enlaces e imágenes antes de mostrarla",
+           CASOS + " (HTML, enlaces e imágenes)", "Líder técnico", "Mitigada (corregida en la versión 1.1)"),
+    "A4": (FILAS["A4"][0], FILAS["A4"][1], CASOS + " (datos de otro usuario)", "Líder técnico", "Mitigada"),
+}
+
+
+def con_casos_de_ataque(aprobado, hoy):
+    """Versión 1.1 del modelo de amenazas: la que se aprueba después de los casos de ataque (paso 28)."""
+    texto = re.sub(r"^\| Versión \| 1\.0 \|$", "| Versión | 1.1 |", aprobado, flags=re.M)
+
+    def fila(m):
+        if m.group(1) not in FILAS_1_1:
+            return m.group(0)
+        celdas = [c.strip() for c in m.group(0).split("|")[1:4]]
+        return "| " + " | ".join(celdas + list(FILAS_1_1[m.group(1)])) + " |"
+
+    texto = re.sub(r"^\| (A\d) \|.*$", fila, texto, flags=re.M)
+    texto = re.sub(r"^(\| 0\.1 \|.*\n)", r"\1| 1.1 | " + hoy + " | Responsable de seguridad | A1 y A2 contenidas con casos de "
+                   "ataque en el CI; A3 dejaba pasar imágenes de Markdown | CISO |\n", texto, count=1, flags=re.M)
+    if "| Versión | 1.1 |" not in texto or "| 1.1 | " + hoy not in texto or "Abierta: faltan los casos" in texto:
+        raise ValueError("el modelo de amenazas aprobado cambió: revisa con_casos_de_ataque")
+    return texto

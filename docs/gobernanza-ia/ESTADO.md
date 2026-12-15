@@ -7,7 +7,7 @@ sin que lo pida).
 
 ## Para empezar la próxima sesión
 
-1. Corre las pruebas: `python -m unittest discover -s docs/gobernanza-ia/pruebas` debe dar **190, OK** (las del visor
+1. Corre las pruebas: `python -m unittest discover -s docs/gobernanza-ia/pruebas` debe dar **208, OK** (las del visor
    y del árbol necesitan Node; las del navegador, Chrome y Firefox, y las de cada uno se saltan si no está).
 2. Pregunta al dueño por el **pendiente 1** (si se hace push de la rama `gobernanza-ia` y se abre el PR): solo él lo
    decide. Trabaja en esa rama (`git switch gobernanza-ia`) y haz commit solo si él lo pide. Las capturas y los ZIP de
@@ -22,8 +22,8 @@ sin que lo pida).
      todos los PR. El 15/12/2026 dijo «no por ahora». Los demás pendientes de `AGENTS.md` (2 a 7) son del ejemplo Java, no de esta carpeta.
 4. Si el dueño quiere seguir construyendo, ofrécele lo que quedó abierto (no hay trabajo pedido pendiente); que
    elija él:
-   - casos de ataque reales (inyección directa e indirecta) contra un asistente de ejemplo, para cerrar la amenaza que
-     el modelo de amenazas del recorrido deja abierta (pendiente 7);
+   - correr los casos de ataque también contra un modelo real cuando haya una clave de API (pendiente 7; el dueño
+     eligió el 15/12/2026 solo el modelo simulado: pregúntale antes);
    - un filtro «Vencidas» propio en el visor (pendiente 9);
    - probar Rulesets como alternativa a la protección clásica de rama, en un repositorio temporal (pendiente 2; pide
      permiso antes de crearlo);
@@ -61,6 +61,22 @@ confirmar que la prueba la detecta; las referencias legales y normativas se veri
 agentes en paralelo cuando son varias) y lo que no se pudo leer se anota como tal.
 
 ## Historial
+
+- **15/12/2026 — pendiente 7, casos de ataque**: plantilla `cumplimiento/plantillas/casos-ataque-ia.py` en el paquete
+  (nodo `seguridadIA:inyeccion`), un archivo Python fijo dentro del árbol, solo con biblioteca estándar. Sus casos
+  corren contra `ModeloObediente`, un modelo simulado que, si la orden del atacante le llega, la cumple y repite todo
+  lo que recibió (el peor caso; decisión del dueño, sin modelo real). Prueban que el daño queda contenido (canario con
+  datos de otro usuario, HTML activo, enlaces e imágenes de Markdown, acciones del agente) y fallan si el ataque no
+  llegó al modelo. Bloques `# <externo>` (con RAG o agentes) y `# <agentes>` según las piezas de IA. Ficha del nodo
+  con criterio nuevo («con un modelo que siempre obedece»). Recorrido de 32 pasos: el 27 corre los casos contra el
+  asistente del ejemplo (`fuente/asistente_ejemplo.py`) y fallan dos por imágenes de Markdown, aunque el modelo de
+  amenazas daba A3 por mitigada; el 28 corrige (`asistente_ejemplo_corregido.py`), registra la ejecución del CI en el
+  árbol y aprueba el modelo 1.1 (`con_casos_de_ataque` en `llenar_modelo_amenazas.py`): A1 y A2 «contenidas», con el
+  riesgo residual declarado. Auditoría: pasos 29 a 32. Pruebas en `test_casos_ataque.py` (la plantilla contra
+  variantes con un defecto cada una) y `CasosDeAtaqueEnElRecorrido`. Hallazgo al regenerar: al renovar en el
+  formulario, la huella anterior seguía en el campo y el arnés guardaba la vieja; ahora la vacía antes de elegir el
+  archivo. Falla introducida a propósito (sin la comprobación de que el ataque llegó) detectada. `correr_arbol.mjs`
+  acepta `leer` para devolver el texto de un archivo del paquete.
 
 - **15/12/2026 — pendiente 7, eficacia en el árbol**: los pasos 25 y 26 tampoco editan `evidencias.json`: el arnés
   registra la prueba de eficacia en el formulario (ineficaz y después, en la misma tarea, eficaz) y vuelve a exportar
@@ -198,9 +214,9 @@ agentes en paralelo cuando son varias) y lo que no se pudo leer se anota como ta
 |---|---|
 | `arbol-de-decision.html` | Árbol de decisión de gobernanza de la IA (un solo archivo, sin servidor). Árbol principal de 13 preguntas, 26 planes (cada uno con su pilar y filtro por pilar) con subárbol propio (incluye ISO/IEC 27001 8.25 a 8.34), tareas con ficha («cómo hacerlo»), registro de evidencias con validación, vencimientos, plantillas prellenadas y descarga del paquete de cumplimiento (.zip). Estado en `localStorage` (`gobernanza-ia-estado-v3`). |
 | `visor-auditoria.html` | Visor de solo lectura para el auditor: abre el expediente (.zip), una carpeta del repo o el paquete del árbol. Integridad contra el manifiesto, fecha de auditoría elegible, estado por control (con su pilar), filtros por estado y por pilar, ver documentos con su huella, notas y conclusiones exportables (.md, .json). CSP sin red. El núcleo (ZIP + reglas) está en `<script id="nucleo">`, sin DOM. |
-| `recorrido.html` + `recorrido/` | Recorrido de 30 pasos en 4 actos (decidir, implementar, repositorio y CI, auditar) con capturas y salidas reales de terminal. `recorrido/paquete-ejemplo.zip` y `recorrido/expediente-ejemplo.zip` son los del ejemplo. |
+| `recorrido.html` + `recorrido/` | Recorrido de 32 pasos en 4 actos (decidir, implementar, repositorio y CI, auditar) con capturas y salidas reales de terminal. `recorrido/paquete-ejemplo.zip` y `recorrido/expediente-ejemplo.zip` son los del ejemplo. |
 | `fuente/` | Regenera el recorrido: `construir_recorrido.py`, `arnes.js`, `llenar_modelo_amenazas.py`, `recorrido.sh`, `recorrido.plantilla.html`. Ver `fuente/README.md`. |
-| `pruebas/` | `test_verificar_evidencias.py` (98 pruebas), `correr_visor.mjs` (ejecuta el núcleo del visor con Node), `test_arbol.py` (58 pruebas de la lógica del árbol, incluidas las del texto vigente del Reglamento de IA, del RGPD, de las leyes por país, de las referencias ISO y de los pilares), `correr_arbol.mjs` (ejecuta el script principal del árbol con Node, sin navegador) `test_recorrido.py` (18 pruebas del recorrido ya generado: el paso del control ineficaz, el expediente de ejemplo, los pasos de seguridad de la IA, las evidencias registradas en el árbol (pasos 16, 24, 25 y 26) y las menciones en `README.md` y `AGENTS.md`) y `test_navegador.py` (16 pruebas: las mismas 8 en Chrome y en Firefox sin interfaz; dibuja cada plan y cada pregunta de su subárbol en 6 escenarios buscando excepciones y HTML a la vista, el filtro por pilar de la lista de planes, el formulario de evidencias, los estados del visor con un expediente normal y uno ZIP64, la vista de un documento y la apertura de una carpeta; busca los navegadores en `CHROME` y `FIREFOX`, el PATH o su ruta habitual, y se salta el que no encuentra). |
+| `pruebas/` | `test_verificar_evidencias.py` (98 pruebas), `correr_visor.mjs` (ejecuta el núcleo del visor con Node), `test_arbol.py` (58 pruebas de la lógica del árbol, incluidas las del texto vigente del Reglamento de IA, del RGPD, de las leyes por país, de las referencias ISO y de los pilares), `correr_arbol.mjs` (ejecuta el script principal del árbol con Node, sin navegador) `test_casos_ataque.py` (12 pruebas: la plantilla de casos de ataque contra asistentes con un defecto cada uno), `test_recorrido.py` (24 pruebas del recorrido ya generado: el paso del control ineficaz, el expediente de ejemplo, los pasos de seguridad de la IA, las evidencias registradas en el árbol (pasos 16, 24, 25 y 26) y las menciones en `README.md` y `AGENTS.md`) y `test_navegador.py` (16 pruebas: las mismas 8 en Chrome y en Firefox sin interfaz; dibuja cada plan y cada pregunta de su subárbol en 6 escenarios buscando excepciones y HTML a la vista, el filtro por pilar de la lista de planes, el formulario de evidencias, los estados del visor con un expediente normal y uno ZIP64, la vista de un documento y la apertura de una carpeta; busca los navegadores en `CHROME` y `FIREFOX`, el PATH o su ruta habitual, y se salta el que no encuentra). |
 
 El paquete que genera el árbol incluye: `cumplimiento/evidencias.json`, `cumplimiento/verificar_evidencias.py`
 (solo biblioteca estándar; opción `--expediente`), `cumplimiento/documentos/.gitattributes` (`* -text`, para que git no
@@ -328,7 +344,7 @@ siendo la 1.0 y el árbol no cita el borrador.
 ## Cómo validar
 
 ```bash
-python -m unittest discover -s docs/gobernanza-ia/pruebas          # 190 pruebas; las del visor y del árbol necesitan Node, las del navegador Chrome y Firefox
+python -m unittest discover -s docs/gobernanza-ia/pruebas          # 208 pruebas; las del visor y del árbol necesitan Node, las del navegador Chrome y Firefox
 python docs/gobernanza-ia/fuente/construir_recorrido.py --chrome "<chrome>" [--bash "<bash de Git en Windows>"]   # Docker en marcha
 ```
 
@@ -400,8 +416,9 @@ corren contra los dos (`ReglasDelVisor` hereda de ella).
    consigue acceso a las normas, confirma el texto de 9.1 y 9.2.2 dentro de 27001 y 42001. Si NIST publica la versión
    final del borrador 2.0 de su marco de riesgos, revisa si cambian las funciones que cita el árbol.
 7. **Recorrido**: hecho el 15/12/2026 (ver Historial); toda evidencia del recorrido se registra en el árbol (pasos
-   16, 24, 25 y 26) y llega con el paquete reexportado. Sin hacer: casos de ataque reales contra un asistente (el
-   recorrido no tiene uno; el modelo de amenazas los deja abiertos). `tipoDe` decide por palabras: si una tarea sale con un tipo raro, fíjalo con `tipo` en su
+   16, 24, 25, 26 y 28) y llega con el paquete reexportado, y los casos de ataque (pasos 27 y 28) cierran A1 y A2.
+   Sin hacer: probar que el modelo real resiste la inyección (los casos usan un modelo simulado que siempre obedece;
+   el recorrido lo dice en «Lo que este recorrido no muestra»). `tipoDe` decide por palabras: si una tarea sale con un tipo raro, fíjalo con `tipo` en su
    ficha (ver Historial), no cambiando el texto.
 8. **Pilares**: hecho el 15/12/2026 (ver Historial), con filtro por pilar en el visor (Controles y Evidencias)
    y en la lista de planes del árbol. `datos` es seguridad + cumplimiento (lo decidió el dueño). En el visor, al imprimir

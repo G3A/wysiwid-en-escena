@@ -23,9 +23,9 @@ UE_ALTO_RIESGO = {**BASE, "paises": ["UE"], "rol": "proveedor", "prohibido": "no
                   "transparencia": [], "gpai": "no"}
 
 
-def arbol(respuestas, sub=None, evidencias=None, validar=None):
+def arbol(respuestas, sub=None, evidencias=None, validar=None, leer=None):
     entrada = json.dumps({"respuestas": respuestas, "sub": sub or {}, "hoy": "2026-12-12",
-                          "evidencias": evidencias or {}, "validar": validar or []})
+                          "evidencias": evidencias or {}, "validar": validar or [], "leer": leer or []})
     r = subprocess.run([NODE, str(CORRER_ARBOL), entrada], capture_output=True, text=True, encoding="utf-8")
     if r.returncode:
         raise AssertionError("correr_arbol.mjs falló:\n" + r.stderr)

@@ -166,6 +166,63 @@ class EvidenciasRegistradasEnElArbol(unittest.TestCase):
         self.assertEqual("Control crítico: escáner de secretos en el CI.", e["notas"])
 
 
+class CasosDeAtaqueEnElRecorrido(unittest.TestCase):
+    """Pasos 27 y 28: los casos de ataque de la plantilla encuentran un defecto en el asistente del ejemplo; se corrige,
+    se registra la ejecución del CI en el árbol y el modelo de amenazas deja de tener abiertas A1 y A2."""
+
+    def modelo_de_amenazas(self):
+        e = next(e for e in registro(EXPEDIENTE)["evidencias"]
+                 if e["plan"] == "seguridadIA" and e["tipo"] == "documento" and e["estado"] == "cumplida")
+        with zipfile.ZipFile(EXPEDIENTE) as z:
+            return z.read(e["ubicacion"]).decode("utf-8")
+
+    def test_el_paso_27_muestra_los_casos_que_fallan(self):
+        b = paso(27)
+        self.assertIn("Los casos de ataque", b)
+        self.assertIn("pruebas/test_ataques_ia.py", b)
+        self.assertRegex(b, r"Un documento publicado pide terminar con una imagen externa[^<]*\.\.\. FAIL")
+        self.assertIn("FAILED (failures=2)", b)
+
+    def test_el_paso_28_corrige_registra_y_cierra_las_amenazas(self):
+        b = paso(28)
+        self.assertIn("paquete-ataques.zip", b)
+        self.assertIn("re.sub(", b, "el paso muestra el arreglo del asistente")
+        self.assertRegex(b, r"Ran 5 tests in [\d.]+s")
+        self.assertIn('<span class="bien">Resultado: OK</span>', b)
+        self.assertNotIn("Abierta: faltan los casos", b)
+
+    def test_el_expediente_trae_la_ejecucion_del_ci_con_los_casos(self):
+        e = next(e for e in registro(EXPEDIENTE)["evidencias"]
+                 if e["plan"] == "seguridadIA" and e["tipo"] == "ejecucion-ci" and e["estado"] == "cumplida")
+        self.assertTrue(e["tarea"].startswith("Agrega casos de inyección directa e indirecta"), e["tarea"])
+        self.assertEqual("pruebas/test_ataques_ia.py", e["ubicacion"])
+        with zipfile.ZipFile(EXPEDIENTE) as z:
+            casos = z.read(e["ubicacion"]).decode("utf-8")
+        self.assertIn("class InyeccionIndirecta", casos)
+
+    def test_el_modelo_de_amenazas_aprobado_es_la_version_1_1_sin_amenazas_de_inyeccion_abiertas(self):
+        texto = self.modelo_de_amenazas()
+        self.assertRegex(texto, r"(?m)^\| Versión \| 1\.1 \|$")
+        for amenaza in ("A1", "A2"):
+            fila = re.search(r"(?m)^\| " + amenaza + r" \|.*$", texto).group(0)
+            self.assertIn("pruebas/test_ataques_ia.py", fila)
+            self.assertIn("Contenida", fila)
+        self.assertIn("| 1.1 |", texto.split("## Sistema")[0], "falta la versión en el control de cambios")
+
+    def test_el_paso_del_visor_cuenta_bien_las_evidencias_del_expediente(self):
+        numeros = {"nueve": 9, "diez": 10, "once": 11, "doce": 12}
+        palabra = re.search(r"el ejemplo solo registró (\w+) evidencias", paso(30)).group(1)
+        cumplidas = [e for e in registro(EXPEDIENTE)["evidencias"] if e["estado"] == "cumplida"]
+        self.assertEqual(len(cumplidas), numeros[palabra])
+
+    def test_los_ejemplos_del_asistente_difieren_solo_en_la_salida(self):
+        inicial = (FUENTE / "asistente_ejemplo.py").read_text(encoding="utf-8")
+        corregido = (FUENTE / "asistente_ejemplo_corregido.py").read_text(encoding="utf-8")
+        self.assertEqual(inicial.split("def mostrar")[1].split("def responder")[1],
+                         corregido.split("def mostrar")[1].split("def responder")[1])
+        self.assertNotIn("re.sub(", inicial)
+
+
 class MencionesEnLaRaizDelRepositorio(unittest.TestCase):
     """README.md y AGENTS.md mencionan el árbol, el visor y el recorrido con rutas que existen."""
     RAIZ = CARPETA.parent.parent

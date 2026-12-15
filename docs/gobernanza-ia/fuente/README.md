@@ -7,9 +7,10 @@ para mirar qué contiene, no para usarlo tal cual (el tuyo sale del botón «Paq
 
 | Archivo | Qué hace |
 |---|---|
-| `construir_recorrido.py` | Orquesta todo y escribe la página. Los textos de los 30 pasos están en su lista `PASOS`. |
+| `construir_recorrido.py` | Orquesta todo y escribe la página. Los textos de los 32 pasos están en su lista `PASOS`. |
 | `arnes.js` | Se inyecta en una copia de `arbol-de-decision.html` y la deja en el estado de cada paso (`#p01`…`#p15`, `#zip`, y `#zip-renovado`, `#zip-amenazas`, `#zip-ineficaz` y `#zip-eficaz`, los paquetes que se vuelven a exportar en los pasos 16, 24, 25 y 26). Las capturas del visor (`v1`…`v3`) las arma `construir_recorrido.py`. |
 | `llenar_modelo_amenazas.py` | Llena la plantilla del modelo de amenazas con el caso del ejemplo (paso 24), antes de abrir el árbol: el árbol necesita el archivo para calcular su huella. |
+| `asistente_ejemplo.py`, `asistente_ejemplo_corregido.py` | El asistente de clientes del ejemplo (pasos 27 y 28): la versión inicial, que los casos de ataque hacen fallar, y la corregida. Solo cambia `mostrar()`. |
 | `recorrido.sh` | Pasos de terminal: descomprime el paquete en un repositorio de prueba y corre el verificador, gitleaks, osv-scanner y actionlint. |
 | `recorrido.plantilla.html` | Estilos, índice y cierre de la página. |
 

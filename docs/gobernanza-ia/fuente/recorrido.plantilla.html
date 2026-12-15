@@ -170,8 +170,9 @@
           <tr><td>¿La evidencia está vigente?</td><td>Cada evidencia tiene «revisar antes de»; vencida, el CI falla (paso 15) y el árbol la marca (paso 10). El CI corre cada lunes aunque nadie toque el repositorio.</td></tr>
           <tr><td>¿Cómo sé que las puertas automáticas funcionan?</td><td>La historia del CI: ejecuciones que fallaron ante un secreto (paso 19) o una dependencia vulnerable (paso 21).</td></tr>
           <tr><td>¿Qué amenazas propias de la IA se consideraron?</td><td>El modelo de amenazas aprobado, con su huella: cada amenaza con lo que logra el atacante, su mitigación, la prueba que la verifica y su estado, y las que no aplican con su motivo (pasos 12, 23 y 24).</td></tr>
+          <tr><td>¿Cómo sé que una inyección de instrucciones no causa daño?</td><td>Los casos de ataque en el CI, directos e indirectos, con un modelo que siempre obedece: prueban que el daño queda contenido (sin datos de otros clientes, sin contenido activo). El modelo de amenazas cita esa prueba y declara el riesgo residual (pasos 27 y 28).</td></tr>
           <tr><td>¿Los controles siguen funcionando, o solo existen?</td><td>Las pruebas de eficacia: fechadas, con su resultado y verificadas por alguien que no opera el control. Si una resulta ineficaz, el CI falla hasta que se corrige y se vuelve a probar (pasos 25 y 26).</td></tr>
-          <tr><td>¿Cómo lo reviso sin acceso al repositorio ni instalar nada?</td><td>El expediente del CI en <code>visor-auditoria.html</code>: control por control, con la fecha de la auditoría que elijas, las huellas comprobadas y un informe exportable (pasos 27 a 30).</td></tr>
+          <tr><td>¿Cómo lo reviso sin acceso al repositorio ni instalar nada?</td><td>El expediente del CI en <code>visor-auditoria.html</code>: control por control, con la fecha de la auditoría que elijas, las huellas comprobadas y un informe exportable (pasos 29 a 32).</td></tr>
           <tr><td>¿Quién decide que un cambio entra?</td><td>La plantilla de PR, <code>CODEOWNERS</code> y la guía <code>proteger-rama.md</code> del paquete (controles 8.30 y 8.32).</td></tr>
         </tbody>
       </table>
@@ -183,8 +184,7 @@
         <li><b>Una ejecución en GitHub Actions.</b> Aquí se corrieron los mismos comandos con las mismas imágenes, fuera de un runner. Aparte, el 15 de diciembre de 2026, el paquete de ejemplo se subió a un repositorio temporal de GitHub: <code>seguridad-del-codigo</code> pasó, <code>cumplimiento</code> falló (al paquete le faltan los documentos) y aun así guardó el expediente.</li>
         <li><b>La protección de rama.</b> Se probó en ese mismo repositorio, no en este recorrido: la API aceptó el JSON de <code>proteger-rama.md</code>, rechazó el push directo y el forzado a <code>main</code>, y el PR no se pudo fusionar sin la aprobación de otra persona.</li>
         <li><b>La firma del expediente.</b> El flujo atesta el expediente solo en <code>main</code> de un repositorio público, así que aquí no aparece. Se probó aparte, el 15 de diciembre de 2026: <code>gh attestation verify</code> aceptó el ZIP descargado por la API y lo rechazó con un byte alterado o con otro commit; en un PR la firma se omitió.</li>
-        <li><b>La renovación del paso 16, el modelo de amenazas del paso 24 y las pruebas de eficacia de los pasos 25 y 26</b> se registraron editando el JSON; en la práctica se registran en el árbol y se vuelve a exportar (el paso 25 muestra cómo queda allí).</li>
-        <li><b>Los casos de ataque contra el asistente.</b> El modelo de amenazas los deja como tarea abierta; el recorrido no tiene un asistente real que atacar.</li>
+        <li><b>Que el modelo real resista la inyección.</b> Los casos de ataque usan un modelo simulado que siempre obedece: prueban que el daño queda contenido, no que el modelo se niegue. Probar el modelo real pide correr casos contra él, y su resultado cambia con cada versión del modelo.</li>
         <li><b>Las referencias legales</b> (artículos, leyes de cada país) orientan; no reemplazan la revisión de un abogado.</li>
       </ul>
     </section>

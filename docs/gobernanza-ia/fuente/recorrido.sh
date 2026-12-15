@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Parte de terminal del recorrido (pasos 13 a 27): descomprime el paquete de cumplimiento en un repositorio de prueba,
+# Parte de terminal del recorrido (pasos 13 a 29): descomprime el paquete de cumplimiento en un repositorio de prueba,
 # corre el verificador, gitleaks, osv-scanner y actionlint, y guarda la salida real de cada paso en terminal/tNN.txt.
 #
 # Uso: recorrido.sh <carpeta de trabajo> <fecha AAAA-MM-DD>
@@ -10,6 +10,7 @@
 set -u
 TRABAJO="${1:?falta la carpeta de trabajo}"; HOY="${2:?falta la fecha}"
 R="$TRABAJO/mi-servicio"; T="$TRABAJO/terminal"; C="$TRABAJO/clon-windows"
+FUENTE="$(cd "$(dirname "$0")" && pwd)"
 rm -rf "${R:?}" "${T:?}" "${C:?}"; mkdir -p "$R" "$T"
 export MSYS_NO_PATHCONV=1   # Git Bash en Windows: que no reescriba las rutas /repo y /src que van a Docker.
 
@@ -20,7 +21,8 @@ cd "$R" || exit 1
 W=$(pwd -W 2>/dev/null || pwd)   # Docker Desktop en Windows necesita la ruta con unidad (C:/…).
 VERIFICAR="python -I cumplimiento/verificar_evidencias.py --hoy $HOY"
 git init -q -b main; git config core.autocrlf false; git config user.email prueba@ejemplo.test; git config user.name "Equipo"
-echo "print('hola')" > app.py; git add .; git commit -qm "Servicio inicial"
+echo "print('hola')" > app.py; cp "$FUENTE/asistente_ejemplo.py" asistente.py   # el asistente de clientes (pasos 27 y 28)
+git add .; git commit -qm "Servicio inicial"
 
 log t01 'unzip -o ../paquete-cumplimiento.zip'
 # Los mismos textos cuyas huellas registra arnes.js.
@@ -71,6 +73,17 @@ log t12 "unzip -o -q ../paquete-ineficaz.zip $REEXPORTADO && git status --short 
 printf '%s\n' 'Corrección: el check de gitleaks pasó a ser obligatorio en la protección de la rama.' \
   'Nueva prueba: el mismo PR quedó bloqueado. Eficaz.' >> cumplimiento/documentos/prueba-eficacia-secretos.md
 log t13 "unzip -o -q ../paquete-eficaz.zip $REEXPORTADO && tail -n 2 cumplimiento/documentos/prueba-eficacia-secretos.md && git add . && git commit -qm \"Registrar la prueba de eficacia del escáner de secretos\" && $VERIFICAR | grep -v '^AVISO'"
+
+# Casos de ataque contra el asistente (pasos 27 y 28): la plantilla del paquete, copiada a las pruebas, falla con el
+# asistente inicial; se corrige, se registra en el árbol la ejecución del CI y el modelo de amenazas 1.1 (paquete
+# reexportado) y el verificador vuelve a OK. De la salida de unittest se muestra una línea por caso y el resumen.
+CASOS="python -m unittest -v pruebas/test_ataques_ia.py 2>&1 | grep -E '[.][.][.] (ok|FAIL|ERROR)\$|^Ran |^(OK|FAILED)'"
+mkdir -p pruebas
+log t16 "cp cumplimiento/plantillas/casos-ataque-ia.py pruebas/test_ataques_ia.py && $CASOS"
+cp "$FUENTE/asistente_ejemplo_corregido.py" asistente.py
+log t17 "git diff asistente.py && $CASOS && git add . && git commit -qm \"Quitar enlaces e imágenes de la respuesta del asistente\""
+cp ../modelo-amenazas-ia-1.1.md cumplimiento/documentos/modelo-amenazas-ia.md
+log t18 "unzip -o -q ../paquete-ataques.zip $REEXPORTADO && sed -n '/^| A1 /,/^| A2 /p' cumplimiento/documentos/modelo-amenazas-ia.md && git add . && git commit -qm \"Registrar los casos de ataque y aprobar el modelo de amenazas 1.1\" && $VERIFICAR | grep -E 'Seguridad de la IA|^Evidencias|^Resultado'"
 
 # El expediente para el auditor, como lo guarda el CI. Queda en la carpeta de trabajo para abrirlo en el visor.
 log t11 "$VERIFICAR --expediente ../expediente-cumplimiento.zip | grep -v '^AVISO' && unzip -l ../expediente-cumplimiento.zip"

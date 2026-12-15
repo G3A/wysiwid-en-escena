@@ -3,7 +3,8 @@
 // final que dibuja y conecta botones; el DOM se reemplaza por un mínimo que sirve las plantillas incrustadas.
 //
 // Uso: node correr_arbol.mjs '<json>'   con { "respuestas": {...}, "sub": { "plan": { "nodo": valor } }, "hoy": "AAAA-MM-DD",
-//        "evidencias": { "plan:nodo": {...} } (se asigna a la primera tarea de ese nodo), "validar": [ {...}, ... ] }
+//        "evidencias": { "plan:nodo": {...} } (se asigna a la primera tarea de ese nodo), "validar": [ {...}, ... ],
+//        "leer": [ "ruta del paquete", ... ] }
 // Imprime un JSON con: resultados, planes, preguntas (aplicables por plan), decisiones, registro, archivos del paquete
 // y, por cada evidencia de «validar», los errores que mostraría el formulario.
 import fs from "node:fs";
@@ -63,6 +64,8 @@ const salida = {
   conHtml: Object.entries(api.PLANES).flatMap(([id, p]) => p.arbol.filter(n => [n.p, n.ayuda, n.porque, n.c]
     .some(t => /<[a-z]/i.test(t || ""))).map(n => id + ":" + n.id)),
   validar: (entrada.validar || []).map(ev => api.validarEvidencia(ev)),
+  // Texto de los archivos del paquete pedidos en «leer» (por ruta); null si el paquete no lo trae.
+  textos: Object.fromEntries((entrada.leer || []).map(r => [r, (api.archivosPaquete().find(a => a.ruta === r) || { texto: null }).texto])),
   pilares: Object.fromEntries(Object.entries(api.PLANES).map(([id, p]) => [id, p.pilares])),
 };
 for (const p of planes) {

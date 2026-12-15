@@ -10,7 +10,7 @@ con el dueño del repo; si algo aquí contradice un pedido explícito del usuari
 | `index.html`, `README.md` | La guía interactiva del patrón WYSIWID (publicada en GitHub Pages). |
 | `docs/conceptos-en-el-diseno-de-software-guia.pdf` | Guía de estudio en PDF: ideas de *The Essence of Software* aplicadas a Java 25. |
 | `docs/fuente/` | Fuente de la guía: `guia.plantilla.html` y `construir.py`, que incrusta el código real del ejemplo. |
-| `docs/gobernanza-ia/` | Gobernanza de la IA: árbol de decisión (`arbol-de-decision.html`), visor de auditoría (`visor-auditoria.html`) y recorrido de 30 pasos (`recorrido.html`), páginas sin servidor, con sus pruebas en `pruebas/` y la fuente del recorrido en `fuente/`. **Antes de tocar algo ahí, lee su `ESTADO.md`**: estado, decisiones, entorno y pendientes. |
+| `docs/gobernanza-ia/` | Gobernanza de la IA: árbol de decisión (`arbol-de-decision.html`), visor de auditoría (`visor-auditoria.html`) y recorrido de 32 pasos (`recorrido.html`), páginas sin servidor, con sus pruebas en `pruebas/` y la fuente del recorrido en `fuente/`. **Antes de tocar algo ahí, lee su `ESTADO.md`**: estado, decisiones, entorno y pendientes. |
 | `ejemplo-talleres/` | Ejemplo validado: Java 25 · Spring Boot 4.2.0 · Spring Modulith 2.2.0 · JPA (Hibernate 7.4) · PostgreSQL 18. |
 | `ejemplo-talleres/docs/adr/` | Las 16 decisiones de arquitectura, cada una con la prueba que la verifica. Empieza por la 0012. |
 | `ejemplo-talleres/docs/seguridad/aplicabilidad.md` | Declaración de aplicabilidad de ISO/IEC 27001:2022, controles 8.25 a 8.34, con su evidencia (ADR 0014). |

@@ -54,7 +54,7 @@ para una auditoría. Son tres páginas HTML que se abren en el navegador, sin se
 |---|---|
 | [`arbol-de-decision.html`](docs/gobernanza-ia/arbol-de-decision.html) | 13 preguntas llevan a las normas que te alcanzan (Reglamento de IA de la UE, RGPD, leyes de seis países de América, ISO/IEC 27001 y 42001, NIST AI RMF) y cada norma a un plan con tareas, evidencias con vencimiento y plantillas. Descarga un paquete de cumplimiento para tu repositorio: registro de evidencias, verificador en Python y flujos de GitHub Actions. |
 | [`visor-auditoria.html`](docs/gobernanza-ia/visor-auditoria.html) | Visor de solo lectura para el auditor: abre el expediente que genera el CI y lo revisa control por control, con las huellas SHA-256 comprobadas y notas exportables. No usa la red. |
-| [`recorrido.html`](docs/gobernanza-ia/recorrido.html) | Recorrido de 30 pasos, con capturas y salidas reales de terminal, desde las primeras respuestas hasta la auditoría. |
+| [`recorrido.html`](docs/gobernanza-ia/recorrido.html) | Recorrido de 32 pasos, con capturas y salidas reales de terminal, desde las primeras respuestas hasta la auditoría. |
 
 Las referencias legales se verificaron en fuentes oficiales en diciembre de 2026; orientan y no reemplazan la revisión
 de un abogado. Pruebas: `python -m unittest discover -s docs/gobernanza-ia/pruebas` (requiere Node; las del
