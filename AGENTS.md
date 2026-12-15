@@ -10,11 +10,13 @@ con el dueño del repo; si algo aquí contradice un pedido explícito del usuari
 | `index.html`, `README.md` | La guía interactiva del patrón WYSIWID (publicada en GitHub Pages). |
 | `docs/conceptos-en-el-diseno-de-software-guia.pdf` | Guía de estudio en PDF: ideas de *The Essence of Software* aplicadas a Java 25. |
 | `docs/fuente/` | Fuente de la guía: `guia.plantilla.html` y `construir.py`, que incrusta el código real del ejemplo. |
+| `docs/gobernanza-ia/` | Gobernanza de la IA: árbol de decisión (`arbol-de-decision.html`), visor de auditoría (`visor-auditoria.html`) y recorrido de 32 pasos (`recorrido.html`), páginas sin servidor, con sus pruebas en `pruebas/` y la fuente del recorrido en `fuente/`. **Antes de tocar algo ahí, lee su `ESTADO.md`**: estado, decisiones, entorno y pendientes. |
 | `ejemplo-talleres/` | Ejemplo validado: Java 25 · Spring Boot 4.2.0 · Spring Modulith 2.2.0 · JPA (Hibernate 7.4) · PostgreSQL 18. |
 | `ejemplo-talleres/docs/adr/` | Las 16 decisiones de arquitectura, cada una con la prueba que la verifica. Empieza por la 0012. |
 | `ejemplo-talleres/docs/seguridad/aplicabilidad.md` | Declaración de aplicabilidad de ISO/IEC 27001:2022, controles 8.25 a 8.34, con su evidencia (ADR 0014). |
 | `ejemplo-talleres/design/concepts/` | Especificaciones de los 6 conceptos con el formato de sync-engine. |
 | `.github/workflows/ejemplo-talleres.yml` | CI: `check-design`, `mvn verify` (pruebas, SpotBugs, SBOM) y OSV-Scanner sobre el SBOM. |
+| `.github/workflows/gobernanza-ia.yml` | CI de `docs/gobernanza-ia/`: todas sus pruebas (Node, Chrome, Firefox y Docker); falla si se salta alguna. |
 | `.github/CODEOWNERS`, `.github/pull_request_template.md`, `.github/dependabot.yml` | Gobierno de cambios (controles 8.30 y 8.32) y actualizaciones de dependencias. |
 
 ## Reglas de idioma
@@ -31,6 +33,10 @@ con el dueño del repo; si algo aquí contradice un pedido explícito del usuari
 - **Derechos de autor:** la guía es material original, no una traducción de *The Essence of Software*. No reproduzcas
   pasajes del libro ni del paper; resume con palabras propias y cita la fuente.
 - **No hagas commit ni push sin que el usuario lo pida.** Si lo pide, la rama la decide él.
+- **Autor de los commits: solo la dirección noreply de GitHub** (`Gustavo A <4855379+G3A@users.noreply.github.com>`),
+  nunca el correo de la configuración global de git de la máquina. El repositorio la fija en su `.git/config`; antes de
+  cada commit comprueba `git config user.email`, y antes de cada push, que ningún commit nuevo tenga otro correo
+  (`git log origin/main..HEAD --format='%ae %ce' | sort -u`). Si aparece otro, no subas nada y avisa al dueño.
 - Cuando atribuyas una idea, di de dónde viene de verdad (libro, paper, sync-engine o *sagas*). Si no lo verificaste,
   dilo.
 
@@ -65,6 +71,8 @@ con el dueño del repo; si algo aquí contradice un pedido explícito del usuari
   capítulos 9 a 12 y 14 se copia del proyecto con marcas `{{inc ruta | desde | hasta}}`; si cambias esas líneas, revisa que
   las marcas sigan encontrando su texto (`grep -c "{{inc" docs/fuente/guia.html` debe dar 0).
 - **Fines de línea LF**. En Windows, al editar con Python usa `open(..., newline='')`, o el archivo queda con CRLF.
+  `docs/gobernanza-ia/.gitattributes` fija LF también en el disco: con `core.autocrlf=true`, un `rebase` o un
+  `checkout` los sacaba con CRLF y sus pruebas dejaban de reconocer el árbol.
 - **Borrados en shell**: nunca `rm` con una variable sin proteger; usa `"${VAR:?}"/ruta`.
 - **Respuestas técnicas**: acompáñalas con un diagrama de flujo y el nivel C4 que corresponda, en Mermaid.
 
@@ -116,14 +124,20 @@ sin dibujar) ni `{{inc`.
 
 ## Pendientes conocidos
 
-1. Decidir si se publican `docs/`, `ejemplo-talleres/` y `.github/` (nada está commiteado) y en qué rama. El workflow
-   de CI nunca corrió en GitHub. Al publicar, activar la protección de `main` con revisión de CODEOWNERS y las tres
-   puertas como checks obligatorios (controles 8.30 y 8.32: el repositorio no lo puede demostrar por sí solo).
+1. **Proteger `main`** (controles 8.30 y 8.32: el repositorio no lo puede demostrar por sí solo). `docs/`,
+   `ejemplo-talleres/` y `.github/` se publicaron en el PR #1 (12/12/2026) y el flujo `ejemplo-talleres` ya corrió
+   en verde en GitHub, en el PR y en `main`. Falta la protección: al 15/12/2026 `main` no tiene protección de rama
+   ni rulesets. Hay que exigir la revisión de CODEOWNERS y, como checks obligatorios, los tres trabajos del flujo:
+   «Especificaciones (check-design de sync-engine)», «Pruebas y análisis estático (JDK 25, PostgreSQL 18 con
+   Testcontainers)» y «Dependencias (OSV-Scanner sobre el SBOM)». Con una sola persona en el repositorio, exigir la
+   aprobación de otra bloquea todos los PR: el autor no puede aprobar el suyo (probado en un repositorio temporal; ver
+   `docs/gobernanza-ia/ESTADO.md`). Alternativa probada el 15/12/2026: dos rulesets, uno con los checks que nadie se
+   salta y otro con la aprobación que el administrador se salta solo dentro de un PR, con cada salto registrado (ver
+   «Con una sola persona» en la plantilla `proteger-rama.md` del árbol). Lo decide el dueño.
 2. Hacer reproducible la construcción: fijar JDK 25 (Maven Toolchains o similar) y versionar Mermaid para la guía.
-3. Mencionar la guía y el ejemplo en el `README.md` principal.
-4. Retención de `motor.ocurrencia` (crece con cada acción; ADR 0007).
-5. El monitor de publicaciones atascadas de Spring Modulith no tiene prueba automática (ADR 0005).
-6. Registrar una falla usa una segunda conexión: bajo carga con muchas fallas podría agotar el pool (no probado).
-7. Única pieza del modelo del paper sin implementar: reglas que reaccionan a una acción **pedida**, antes de ejecutarse
+3. Retención de `motor.ocurrencia` (crece con cada acción; ADR 0007).
+4. El monitor de publicaciones atascadas de Spring Modulith no tiene prueba automática (ADR 0005).
+5. Registrar una falla usa una segunda conexión: bajo carga con muchas fallas podría agotar el pool (no probado).
+6. Única pieza del modelo del paper sin implementar: reglas que reaccionan a una acción **pedida**, antes de ejecutarse
    (documentada como alternativa descartada en el ADR 0007).
-8. Detalle de la guía: la página 30 queda con poco texto por un salto de página.
+7. Detalle de la guía: la página 30 queda con poco texto por un salto de página.

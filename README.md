@@ -33,6 +33,33 @@ La página tiene un selector arriba con tres entradas:
 - Los fragmentos de código de `eagonmeng/sync-blank` que aparecen en la página son © MIT CSAIL, licencia Apache-2.0.
 - La cita de Daniel Jackson proviene de su [entrevista con Princeton University Press](https://press.princeton.edu/ideas/daniel-jackson-on-the-essence-of-software).
 
+## Guía de estudio y ejemplo validado
+
+- **[Conceptos en el diseño de software](docs/conceptos-en-el-diseno-de-software-guia.pdf)** (PDF): guía de estudio
+  que aplica a Java 25 las ideas de *The Essence of Software*. Es material original: resume con
+  palabras propias y cita las fuentes; no traduce el libro. Su fuente está en [`docs/fuente/`](docs/fuente) e incrusta
+  el código real del ejemplo.
+- **[`ejemplo-talleres/`](ejemplo-talleres/README.md)**: el ejemplo de la guía, con conceptos independientes, un motor
+  que registra cada acción y sincronizaciones declarativas «cuando … donde … entonces …», sobre Java 25, Spring Boot
+  4.2.0, Spring Modulith 2.2.0 y PostgreSQL 18. Trae sus 16 decisiones de arquitectura, cada una con la prueba que la
+  verifica, y la evidencia de desarrollo seguro de ISO/IEC 27001:2022 (controles 8.25 a 8.34). El flujo
+  `ejemplo-talleres` lo valida cada vez que cambia.
+
+## Gobernanza de la IA (`docs/gobernanza-ia/`)
+
+Material aparte, sobre otro tema: decidir qué normas de IA te aplican, implementarlas con evidencia y dejarlas listas
+para una auditoría. Son tres páginas HTML que se abren en el navegador, sin servidor ni compilación:
+
+| Página | Qué hace |
+|---|---|
+| [`arbol-de-decision.html`](docs/gobernanza-ia/arbol-de-decision.html) | 13 preguntas llevan a las normas que te alcanzan (Reglamento de IA de la UE, RGPD, leyes de seis países de América, ISO/IEC 27001 y 42001, NIST AI RMF) y cada norma a un plan con tareas, evidencias con vencimiento y plantillas. Descarga un paquete de cumplimiento para tu repositorio: registro de evidencias, verificador en Python y flujos de GitHub Actions. |
+| [`visor-auditoria.html`](docs/gobernanza-ia/visor-auditoria.html) | Visor de solo lectura para el auditor: abre el expediente que genera el CI y lo revisa control por control, con las huellas SHA-256 comprobadas y notas exportables. No usa la red. |
+| [`recorrido.html`](docs/gobernanza-ia/recorrido.html) | Recorrido de 32 pasos, con capturas y salidas reales de terminal, desde las primeras respuestas hasta la auditoría. |
+
+Las referencias legales se verificaron en fuentes oficiales en diciembre de 2026; orientan y no reemplazan la revisión
+de un abogado. Pruebas: `python -m unittest discover -s docs/gobernanza-ia/pruebas` (requiere Node; las del
+navegador usan Chrome o Firefox si están instalados).
+
 ## Relacionados
 
 - [G3A/legible-software-escenarios](https://github.com/G3A/legible-software-escenarios): los escenarios del artículo, ejecutables y con pruebas.

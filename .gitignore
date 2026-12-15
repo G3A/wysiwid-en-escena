@@ -1,2 +1,5 @@
 # Salida de docs/fuente/construir.py: se regenera y lleva rutas locales (Mermaid).
 docs/fuente/guia.html
+
+# Caché de Python que generan las pruebas de docs/gobernanza-ia.
+__pycache__/
