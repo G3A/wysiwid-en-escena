@@ -32,6 +32,10 @@ con el dueño del repo; si algo aquí contradice un pedido explícito del usuari
 - **Derechos de autor:** la guía es material original, no una traducción de *The Essence of Software*. No reproduzcas
   pasajes del libro ni del paper; resume con palabras propias y cita la fuente.
 - **No hagas commit ni push sin que el usuario lo pida.** Si lo pide, la rama la decide él.
+- **Autor de los commits: solo la dirección noreply de GitHub** (`Gustavo A <4855379+G3A@users.noreply.github.com>`),
+  nunca el correo de la configuración global de git de la máquina. El repositorio la fija en su `.git/config`; antes de
+  cada commit comprueba `git config user.email`, y antes de cada push, que ningún commit nuevo tenga otro correo
+  (`git log origin/main..HEAD --format='%ae %ce' | sort -u`). Si aparece otro, no subas nada y avisa al dueño.
 - Cuando atribuyas una idea, di de dónde viene de verdad (libro, paper, sync-engine o *sagas*). Si no lo verificaste,
   dilo.
 

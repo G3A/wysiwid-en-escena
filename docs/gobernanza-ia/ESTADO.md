@@ -10,8 +10,8 @@ sin que lo pida).
 1. Corre las pruebas: `python -m unittest discover -s docs/gobernanza-ia/pruebas` debe dar **225, OK** (las del visor
    y del árbol necesitan Node; las del navegador, Chrome y Firefox; la de cosign, Docker; y las de cada uno se saltan
    si no está).
-2. Pregunta al dueño por el **pendiente 1** (si se hace push de la rama `gobernanza-ia` y se abre el PR): solo él lo
-   decide. Trabaja en esa rama (`git switch gobernanza-ia`) y haz commit solo si él lo pide. Las capturas y los ZIP de
+2. Mira el estado del **pendiente 1** (el PR #2 de la rama `gobernanza-ia`): si sigue abierto, trabaja en esa rama
+   (`git switch gobernanza-ia`); si ya se fusionó, parte de `main`. Haz commit y push solo si el dueño lo pide. Las capturas y los ZIP de
    ejemplo se regeneraron por última vez el 15/12/2026.
 3. Ya están hechos 2, 3, 4, 5, 6, 7, 8, 9 y 11 (con lo que quedó abierto anotado en cada uno). **Lo que queda son
    decisiones del dueño**; pregúntale, no lo empieces por tu cuenta:
@@ -433,8 +433,11 @@ corren contra los dos (`ReglasDelVisor` hereda de ella).
 
 ## Pendiente
 
-1. **Push y PR de la rama `gobernanza-ia`**: el commit está hecho (15/12/2026, rama local); falta que el dueño decida
-   si se sube y se abre el PR hacia `main`. `__pycache__/` está en el `.gitignore`.
+1. **PR de la rama `gobernanza-ia`**: subida y con el PR #2 abierto hacia `main` el 15/12/2026, sin fusionar.
+   Fusionarlo lo decide el dueño. El flujo `ejemplo-talleres` solo corre si cambian `ejemplo-talleres/` o su archivo,
+   así que este PR no tiene checks en GitHub: la evidencia son las pruebas locales. Antes de subirla se reescribió el
+   autor de los commits a la dirección noreply de GitHub (ver «Reglas de trabajo» en `AGENTS.md`). `__pycache__/`
+   está en el `.gitignore`.
 2. **GitHub real**: hecho el 15/12/2026 (ver Historial), también con Rulesets. Sin probar: la protección en una
    organización con equipos en CODEOWNERS, y que otra persona con escritura (no administradora) siga necesitando la
    aprobación con los rulesets (lo dice la documentación; con una sola cuenta no se pudo probar).
