@@ -6,9 +6,10 @@ Uso, desde la raíz del repositorio:
 
 Hace, en orden:
   1. Arma una copia de arbol-de-decision.html con arnes.js inyectado (en una carpeta temporal).
-  2. Por cada paso del navegador, comprueba que no haya errores de JavaScript y toma la captura.
-  3. Exporta el paquete de cumplimiento (.zip) que genera la página.
-  4. Corre recorrido.sh con ese paquete (git, unzip, python y Docker) y guarda la salida de cada comando.
+  2. Exporta el paquete de cumplimiento (.zip) que genera la página y llena el modelo de amenazas con su plantilla.
+  3. Por cada paso del navegador, comprueba que no haya errores de JavaScript y toma la captura.
+  4. Exporta otra vez el paquete después de registrar en el árbol la renovación (paso 16) y el modelo de amenazas
+     (paso 24), y corre recorrido.sh con los tres paquetes (git, unzip, python y Docker); guarda la salida de cada comando.
   5. Abre en visor-auditoria.html el expediente que generó recorrido.sh (y una copia alterada) y toma sus capturas.
   6. Escribe recorrido.html y guarda el paquete y el expediente del ejemplo en recorrido/.
 
@@ -17,12 +18,16 @@ La fecha queda fija (FECHA) en el navegador y en el verificador, para que el res
 import argparse
 import base64
 import html
+import io
 import pathlib
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import zipfile
+
+from llenar_modelo_amenazas import llenar
 
 FECHA = "2026-12-12"
 FUENTE = pathlib.Path(__file__).resolve().parent
@@ -39,7 +44,9 @@ VENTANAS_VISOR = {"v1": (1400, 1750), "v2": (1400, 1000), "v3": (1400, 1050)}
 # Paso del arnés y tamaño de ventana de su captura (ancho, alto).
 VENTANAS = {"p01": (1400, 1000), "p02": (1400, 1000), "p03": (1400, 1500), "p04": (1400, 1250), "p05": (1400, 1250),
             "p06": (1400, 1500), "p07": (1400, 1000), "p08": (1400, 1450), "p09": (1400, 1150), "p10": (1400, 800),
-            "p11": (1400, 1500), "p12": (1400, 1600), "p13": (1400, 900)}
+            "p11": (1400, 1500), "p12": (1400, 1600), "p13": (1400, 900), "p14": (1400, 800), "p15": (1400, 1450)}
+CON_MODELO = {"p15", "zip-amenazas"}   # pasos del arnés que reciben el modelo de amenazas terminado
+AMENAZAS = "cumplimiento/plantillas/modelo-amenazas-ia.md"
 
 
 def escena(tmp):
@@ -68,8 +75,6 @@ def chrome(ejecutable, tmp, url, *opciones):
 
 def alterar(expediente):
     """Copia del expediente con un documento cambiado después de generarlo (el manifiesto queda igual)."""
-    import io
-    import zipfile
     entrada, salida = zipfile.ZipFile(io.BytesIO(expediente)), io.BytesIO()
     with zipfile.ZipFile(salida, "w", zipfile.ZIP_DEFLATED) as z:
         for info in entrada.infolist():
@@ -118,6 +123,14 @@ def revisar(ejecutable, tmp, url):
     if not titulo or titulo.group(1).startswith(("ERROR", "EXC")):
         sys.exit(f"{url}: {titulo.group(1) if titulo else 'la página no cargó'}")
     return dom
+
+
+def exportar(ejecutable, tmp, url):
+    """Bytes del paquete que exporta el árbol en ese estado del arnés."""
+    paquete = re.search(r'<pre id="zip64">([^<]+)</pre>', revisar(ejecutable, tmp, url))
+    if not paquete:
+        sys.exit(f"{url}: la página no generó el paquete")
+    return base64.b64decode(paquete.group(1))
 
 
 def term(nombre, titulo="Terminal"):
@@ -240,10 +253,14 @@ PASOS = [
      "<code>exigir_cobertura</code>). El <b>ERROR</b> sí: la evidencia vencida deja el PR en rojo.",
      term("t03")),
     ("repositorio", "Renuevas la evidencia y pasa",
-     "Revisas los requisitos de nuevo y registras la evidencia renovada.",
-     "Con el registro al día, el verificador termina en <b>OK</b>. <i>En esta demostración la renovación se hizo "
-     "editando <code>evidencias.json</code>; en la práctica la registras en el árbol y vuelves a exportar.</i>",
-     term("t04", "Terminal · salida sin las líneas AVISO")),
+     "Revisas los requisitos de nuevo. En el árbol pulsas «Ver o renovar evidencia» en la tarea vencida, cambias la "
+     "fecha y la de revisión, y vuelves a exportar el paquete (aquí, <code>paquete-renovado.zip</code>). Del paquete "
+     "nuevo solo copias el registro y el estado del árbol: lo demás ya está en tu repositorio.",
+     "La tarea vuelve a <b>«Con evidencia»</b>, ahora hasta junio: un registro operativo dura 6 meses. En el commit "
+     "solo cambian <code>evidencias.json</code> y <code>estado-arbol.json</code>, y con el registro al día el "
+     "verificador termina en <b>OK</b>.",
+     captura("p14", "Tarea de revisión de requisitos renovada en el árbol")
+     + term("t04", "Terminal · salida sin las líneas AVISO")),
     ("repositorio", "Alguien cambia un documento aprobado",
      "Se agrega un párrafo al ciclo de desarrollo seguro sin pasar por una nueva aprobación.",
      "La huella ya no coincide y el CI falla. Para cambiarlo hay que actualizar la huella en un PR aprobado, y así "
@@ -282,12 +299,14 @@ PASOS = [
      term("t14")),
     ("repositorio", "El modelo de amenazas, aprobado",
      "Completas la tabla para el asistente: qué logra cada ataque, cómo se mitiga, qué prueba lo verifica y quién "
-     "responde. Descartas con su motivo las amenazas que no aplican (no hay herramientas ni pesos propios), lo aprueba "
-     "el CISO y registras su huella.",
-     "El aviso desaparece. El modelo deja a la vista lo que falta: la inyección directa e indirecta sigue "
-     "<b>abierta</b> hasta tener sus casos de ataque en el CI, que es otra tarea del mismo plan. <i>Como en el paso 16, "
-     "aquí la evidencia se registró editando <code>evidencias.json</code>.</i>",
-     term("t15")),
+     "responde. Descartas con su motivo las amenazas que no aplican (no hay herramientas ni pesos propios) y lo aprueba "
+     "el CISO. En el árbol registras la evidencia eligiendo el archivo, y vuelves a exportar el paquete (aquí, "
+     "<code>paquete-amenazas.zip</code>).",
+     "El árbol calcula la huella del archivo sin que salga de tu equipo; es la misma que comprueba el verificador. El "
+     "aviso desaparece. El modelo deja a la vista lo que falta: la inyección directa e indirecta sigue <b>abierta</b> "
+     "hasta tener sus casos de ataque en el CI, que es otra tarea del mismo plan.",
+     captura("p15", "Formulario de evidencia del modelo de amenazas con la huella calculada desde el archivo")
+     + term("t15")),
     ("repositorio", "Una prueba de eficacia detiene el CI",
      "El plan «Eficacia de los controles» pide probar cada control crítico, no solo revisar que esté configurado. "
      "Auditoría interna abre un PR con un token falso para probar el escáner de secretos.",
@@ -389,17 +408,21 @@ def main():
     with tempfile.TemporaryDirectory() as t:
         tmp = pathlib.Path(t)
         url = escena(tmp)
+        datos = exportar(a.chrome, tmp, f"{url}#zip")
+        (tmp / "paquete-cumplimiento.zip").write_bytes(datos)
+        # El modelo de amenazas que escribe el responsable (paso 24): el árbol calcula su huella al registrarlo.
+        plantilla = zipfile.ZipFile(io.BytesIO(datos)).read(AMENAZAS).decode("utf-8")
+        modelo = llenar(plantilla, FECHA).encode("utf-8")
+        (tmp / "modelo-amenazas-ia.md").write_bytes(modelo)
+        fragmento = lambda paso: paso + (":" + base64.urlsafe_b64encode(modelo).decode() if paso in CON_MODELO else "")
         CAPTURAS.mkdir(exist_ok=True)
         for paso, (ancho, alto) in VENTANAS.items():
-            revisar(a.chrome, tmp, f"{url}#{paso}")
-            chrome(a.chrome, tmp, f"{url}#{paso}", f"--window-size={ancho},{alto}", f"--screenshot={CAPTURAS / (paso + '.png')}")
+            revisar(a.chrome, tmp, f"{url}#{fragmento(paso)}")
+            chrome(a.chrome, tmp, f"{url}#{fragmento(paso)}", f"--window-size={ancho},{alto}",
+                   f"--screenshot={CAPTURAS / (paso + '.png')}")
             print("captura", paso)
-        dom = revisar(a.chrome, tmp, f"{url}#zip")
-        paquete = re.search(r'<pre id="zip64">([^<]+)</pre>', dom)
-        if not paquete:
-            sys.exit("la página no generó el paquete")
-        datos = base64.b64decode(paquete.group(1))
-        (tmp / "paquete-cumplimiento.zip").write_bytes(datos)
+        for paso in ("zip-renovado", "zip-amenazas"):   # el paquete que se vuelve a exportar en los pasos 16 y 24
+            (tmp / f"paquete-{paso[4:]}.zip").write_bytes(exportar(a.chrome, tmp, f"{url}#{fragmento(paso)}"))
         subprocess.run([a.bash, str(FUENTE / "recorrido.sh"), tmp.as_posix(), FECHA], check=True, timeout=1200)
         expediente = (tmp / "expediente-cumplimiento.zip").read_bytes()
         url_visor = escena_visor(tmp, expediente, alterar(expediente))

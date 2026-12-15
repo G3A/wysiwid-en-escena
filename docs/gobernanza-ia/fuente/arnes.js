@@ -1,10 +1,11 @@
-// Arnés del recorrido: deja arbol-de-decision.html en el estado de cada paso, según el fragmento de la URL (#p01…#p13,
-// #zip). Lo inyecta construir_recorrido.py; no forma parte de la página publicada.
+// Arnés del recorrido: deja arbol-de-decision.html en el estado de cada paso, según el fragmento de la URL (#p01…#p15,
+// #zip, #zip-renovado, #zip-amenazas). Lo inyecta construir_recorrido.py; no forma parte de la página publicada.
 // Las huellas SHA-256 son las de los documentos de ejemplo que crea recorrido.sh: si cambias su texto, cámbialas aquí.
+// #p15 y #zip-amenazas llevan después de «:» el modelo de amenazas terminado, en base64url (su huella la calcula el árbol).
 
 window.HOY_PRUEBA = "2026-12-12";
 (function () {
-  const paso = location.hash.slice(1);
+  const [paso, dato] = location.hash.slice(1).split(":");
   const R = { uso: "prod", desarrollo: "ambos", datos: "si", paises: ["UE", "CO"], rol: "proveedor", prohibido: "no",
     altoRiesgo: "no", transparencia: ["chat"], gpai: "no", sector: ["finanzas"], contrato: ["27001"], demostrar: "certificar", iso27001: "si" };
   const SDLC = { c825: "parcial", marco: "ssdf", c826: "no", tipoApp: ["web", "datos"], c827: "escritos", amenazas: "no",
@@ -51,6 +52,51 @@ window.HOY_PRUEBA = "2026-12-12";
   const SEGIA = { componentes: ["llmApi", "rag"], amenazas: "no", inyeccion: "filtro", salidas: "parcial", datos: "si", fuga: "parcial",
     suministro: "si", consumo: "no", pruebas: "ninguna", deteccion: "parcial", respuesta: "no" };
   const conSeguridadIA = () => { Object.assign(sub("seguridadIA").r, SEGIA); sub("seguridadIA").actual = "fin"; };
+  // El estado del paquete del paso 13; los pasos 16 y 24 parten de él y lo vuelven a exportar.
+  const conTodo = () => { conSdlc(); evidenciasBase(); conAlfabetizacion(); conEficacia(); conSeguridadIA(); };
+
+  const formulario = (plan, id) => { estado.activo = plan; estado.abierta = id; dibujar(); return document.querySelector("form.form-ev"); };
+  // Paso 16: la revisión de requisitos vencida se renueva en el formulario («Ver o renovar evidencia»): la fecha de hoy y
+  // la vigencia de un registro operativo, como las escribiría quien la renueva.
+  const renovar = () => {
+    const id = tarea("sdlc", "c826"), f = formulario("sdlc", id), hoy = hoyISO();
+    f.fecha.value = hoy; f.revisar_antes_de.value = sumarMeses(hoy, TIPOS_EVIDENCIA[f.tipo.value].meses);
+    f.requestSubmit();
+    if (estado.evidencias[id].fecha !== hoy) throw new Error("el formulario no guardó la renovación");
+    return id;
+  };
+  // Paso 24: el modelo de amenazas se registra eligiendo el archivo, que es como el árbol calcula la huella. La revisión
+  // es la que dice el propio documento («Próxima revisión»: cada seis meses), no la que el árbol propone para un documento.
+  const tareaQueEmpieza = (plan, inicio) => {
+    const p = hojaDeRuta(aplicables()).find(x => x.id === plan);
+    return decisiones(p, aplicables()).flatMap(d => d.items).find(i => i.texto.startsWith(inicio)).id;
+  };
+  const llenarAmenazas = async () => {
+    const id = tareaQueEmpieza("seguridadIA", "Modela las amenazas"), f = formulario("seguridadIA", id);
+    const bytes = Uint8Array.from(atob(dato.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+    const revision = new TextDecoder().decode(bytes).match(/^\| Próxima revisión \| (\d{4}-\d{2}-\d{2}) \|$/m);
+    if (!revision) throw new Error("el modelo de amenazas no dice su próxima revisión");
+    f.revisar_antes_de.value = revision[1];
+    // El árbol propone «Registro operativo» para esta tarea; el modelo lleva aprobación, así que se elige «Documento aprobado».
+    Object.entries({ tipo: "documento", responsable: "Responsable de seguridad", aprobado_por: "CISO", notas: "Asistente de clientes (modelo de un proveedor con RAG)." })
+      .forEach(([k, v]) => { f[k].value = v; });
+    const dt = new DataTransfer(); dt.items.add(new File([bytes], "modelo-amenazas-ia.md", { type: "text/markdown" }));
+    f.archivo.files = dt.files; f.archivo.dispatchEvent(new Event("change"));
+    for (let k = 0; k < 50 && !f.sha256.value; k++) await new Promise(r => setTimeout(r, 20));
+    if (!f.sha256.value) throw new Error("el árbol no calculó la huella del modelo de amenazas");
+    return { id, f };
+  };
+  const registrarAmenazas = async () => {
+    const { id, f } = await llenarAmenazas();
+    f.requestSubmit();
+    if (!estado.evidencias[id]?.sha256) throw new Error("el formulario no guardó el modelo de amenazas");
+  };
+  const exportar = async () => {
+    const buf = new Uint8Array(await zip(archivosPaquete()).arrayBuffer());
+    let bin = ""; for (const b of buf) bin += String.fromCharCode(b);
+    const pre = document.createElement("pre"); pre.id = "zip64"; pre.textContent = btoa(bin); document.body.appendChild(pre);
+  };
+  const enSerie = fn => fn().catch(e => { document.title = "EXC " + e.message; });
 
   switch (paso) {
     case "p01": main({}, "uso"); dibujar(); break;
@@ -101,14 +147,16 @@ window.HOY_PRUEBA = "2026-12-12";
       if (estado.evidencias[id]?.resultado !== "ineficaz") throw new Error("el formulario no guardó la prueba de eficacia");
       ocultar("header", "main", ".ruta-cab", ".intro"); soloDecisiones(id); break;
     }
-    case "zip": {
-      conSdlc(); evidenciasBase(); conAlfabetizacion(); conEficacia(); conSeguridadIA(); dibujar();
-      (async () => {
-        const buf = new Uint8Array(await zip(archivosPaquete()).arrayBuffer());
-        let bin = ""; for (const b of buf) bin += String.fromCharCode(b);
-        const pre = document.createElement("pre"); pre.id = "zip64"; pre.textContent = btoa(bin); document.body.appendChild(pre);
-      })();
-      break;
+    case "p14": {
+      conTodo(); const id = renovar();
+      ocultar("header", "main", ".ruta-cab", ".intro", ".controles", ".sec-tit:first-of-type"); soloDecisiones(id); break;
     }
+    case "p15": enSerie(async () => {
+      conTodo(); renovar(); const { id } = await llenarAmenazas();
+      ocultar("header", "main", ".ruta-cab", ".controles", ".sec-tit:first-of-type", ".intro"); soloDecisiones(id);
+    }); break;
+    case "zip": conTodo(); dibujar(); enSerie(exportar); break;
+    case "zip-renovado": conTodo(); renovar(); enSerie(exportar); break;
+    case "zip-amenazas": enSerie(async () => { conTodo(); renovar(); await registrarAmenazas(); await exportar(); }); break;
   }
 })();

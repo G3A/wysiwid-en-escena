@@ -106,6 +106,54 @@ class SeguridadDeLaIAEnElRecorrido(unittest.TestCase):
         self.assertTrue((CARPETA / "recorrido" / "p13.png").exists())
 
 
+FUENTE = CARPETA / "fuente"
+
+
+def paso(n):
+    return bloques()[n - 1]
+
+
+class EvidenciasRegistradasEnElArbol(unittest.TestCase):
+    """La renovación (paso 16) y el modelo de amenazas (paso 24) se registran en el formulario del árbol y llegan al
+    repositorio con el paquete reexportado, no editando evidencias.json."""
+
+    def evidencia(self, plan, tipo):
+        return next(e for e in registro(EXPEDIENTE)["evidencias"]
+                    if e["plan"] == plan and e["tipo"] == tipo and e["estado"] == "cumplida")
+
+    def test_el_paso_16_trae_el_registro_del_paquete_reexportado(self):
+        b = paso(16)
+        self.assertIn("Renuevas la evidencia", b)
+        self.assertIn("paquete-renovado.zip", b)
+        self.assertIn("recorrido/p14.png", b)
+        self.assertNotIn("editando <code>evidencias.json</code>", b)
+        self.assertTrue((CARPETA / "recorrido" / "p14.png").exists())
+
+    def test_el_paso_24_trae_el_registro_del_paquete_reexportado(self):
+        b = paso(24)
+        self.assertIn("El modelo de amenazas, aprobado", b)
+        self.assertIn("paquete-amenazas.zip", b)
+        self.assertIn("recorrido/p15.png", b)
+        self.assertNotIn("editando <code>evidencias.json</code>", b)
+        self.assertTrue((CARPETA / "recorrido" / "p15.png").exists())
+
+    def test_la_renovacion_tiene_la_vigencia_que_da_el_arbol_a_un_registro_operativo(self):
+        e = self.evidencia("sdlc", "registro")
+        self.assertEqual((HOY, "2027-06-12"), (e["fecha"], e["revisar_antes_de"]), "un registro operativo vence a los 6 meses")
+
+    def test_el_modelo_de_amenazas_se_revisa_cuando_dice_el_documento(self):
+        e = self.evidencia("seguridadIA", "documento")
+        with zipfile.ZipFile(EXPEDIENTE) as z:
+            documento = z.read(e["ubicacion"]).decode("utf-8")
+        proxima = re.search(r"^\| Próxima revisión \| (\S+) \|$", documento, re.M).group(1)
+        self.assertEqual((HOY, proxima), (e["fecha"], e["revisar_antes_de"]))
+        self.assertEqual(e["notas"], "Asistente de clientes (modelo de un proveedor con RAG).")
+
+    def test_la_terminal_solo_edita_el_json_para_la_prueba_de_eficacia(self):
+        guion = (FUENTE / "recorrido.sh").read_text(encoding="utf-8")
+        self.assertEqual(1, guion.count("json.dump("), "solo la prueba de eficacia (pasos 25 y 26) edita el JSON")
+
+
 class MencionesEnLaRaizDelRepositorio(unittest.TestCase):
     """README.md y AGENTS.md mencionan el árbol, el visor y el recorrido con rutas que existen."""
     RAIZ = CARPETA.parent.parent

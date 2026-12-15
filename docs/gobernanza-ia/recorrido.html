@@ -347,8 +347,8 @@ Archive:  ../paquete-cumplimiento.zip
 3d76ae5c1b4a0c4a5c46ca1c85d568f8cdbd765ce16cfbcbde22f16bc17d3d2a *cumplimiento/documentos/ciclo-desarrollo-seguro.md
 ecc0a5d327138fbd93e7d8b80d793cc3ed2d3f6984b51a556fc6ab0d7ff19d16 *cumplimiento/documentos/plan-formacion-ia.md
 ee5d31fb7cfa275c5311b7179d3cd9f35fed2b1c93cf714586e240cef507387e *cumplimiento/documentos/revision-requisitos.md
-c4831d8 Agregar el paquete de cumplimiento
-eb93f44 Servicio inicial
+89910ea Agregar el paquete de cumplimiento
+3f60473 Servicio inicial
 <span class="bien">[código de salida: 0]</span></pre></div>
   <div class="paso-pie"><a href="#paso-13">← Anterior</a><a href="#paso-15">Siguiente →</a></div>
 </article>
@@ -387,12 +387,13 @@ Evidencias: 7 cumplidas, 42 pendientes; 24 controles declarados.
 <article class="paso" id="paso-16">
   <div class="paso-cab"><span class="paso-num">16</span><h3>Renuevas la evidencia y pasa</h3></div>
   <div class="paso-texto">
-    <p><span class="etiqueta haces">Qué haces</span> Revisas los requisitos de nuevo y registras la evidencia renovada.</p>
-    <p><span class="etiqueta pasa">Qué pasa</span> Con el registro al día, el verificador termina en <b>OK</b>. <i>En esta demostración la renovación se hizo editando <code>evidencias.json</code>; en la práctica la registras en el árbol y vuelves a exportar.</i></p>
+    <p><span class="etiqueta haces">Qué haces</span> Revisas los requisitos de nuevo. En el árbol pulsas «Ver o renovar evidencia» en la tarea vencida, cambias la fecha y la de revisión, y vuelves a exportar el paquete (aquí, <code>paquete-renovado.zip</code>). Del paquete nuevo solo copias el registro y el estado del árbol: lo demás ya está en tu repositorio.</p>
+    <p><span class="etiqueta pasa">Qué pasa</span> La tarea vuelve a <b>«Con evidencia»</b>, ahora hasta junio: un registro operativo dura 6 meses. En el commit solo cambian <code>evidencias.json</code> y <code>estado-arbol.json</code>, y con el registro al día el verificador termina en <b>OK</b>.</p>
   </div>
-  <div class="terminal"><div class="barra"><i></i><i></i><i></i><span>Terminal · salida sin las líneas AVISO</span></div><pre><span class="cmd"><span class="prompt">$</span> git diff --stat &amp;&amp; git commit -qam &quot;Renovar la revisión de requisitos&quot; &amp;&amp; python -I cumplimiento/verificar_evidencias.py --hoy 2026-12-12 | grep -v &#x27;^AVISO&#x27;</span>
- cumplimiento/evidencias.json | 6 +++---
- 1 file changed, 3 insertions(+), 3 deletions(-)
+  <a class="captura" href="recorrido/p14.png" data-ampliar><img src="recorrido/p14.png" alt="Tarea de revisión de requisitos renovada en el árbol" loading="lazy"></a><div class="terminal"><div class="barra"><i></i><i></i><i></i><span>Terminal · salida sin las líneas AVISO</span></div><pre><span class="cmd"><span class="prompt">$</span> unzip -o -q ../paquete-renovado.zip cumplimiento/evidencias.json cumplimiento/estado-arbol.json &amp;&amp; git diff --stat &amp;&amp; git commit -qam &quot;Renovar la revisión de requisitos&quot; &amp;&amp; python -I cumplimiento/verificar_evidencias.py --hoy 2026-12-12 | grep -v &#x27;^AVISO&#x27;</span>
+ cumplimiento/estado-arbol.json | 4 ++--
+ cumplimiento/evidencias.json   | 4 ++--
+ 2 files changed, 4 insertions(+), 4 deletions(-)
 Evidencias: 7 cumplidas, 42 pendientes; 24 controles declarados.
 <span class="bien">Resultado: OK</span>
 <span class="bien">[código de salida: 0]</span></pre></div>
@@ -435,11 +436,11 @@ Evidencias: 7 cumplidas, 42 pendientes; 24 controles declarados.
   </div>
   <div class="terminal"><div class="barra"><i></i><i></i><i></i><span>Terminal</span></div><pre><span class="cmd"><span class="prompt">$</span> ls config.py; git log --oneline &amp;&amp; docker run --rm -v &quot;$PWD:/repo&quot; ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --redact --verbose</span>
 <span class="mal">ls: cannot access &#x27;config.py&#x27;: No such file or directory</span>
-6ec8b79 Quitar la configuración
-bc2a219 Agregar configuración
-ef7ccdb Renovar la revisión de requisitos
-c4831d8 Agregar el paquete de cumplimiento
-eb93f44 Servicio inicial
+c98ad44 Quitar la configuración
+8fd9620 Agregar configuración
+6365886 Renovar la revisión de requisitos
+89910ea Agregar el paquete de cumplimiento
+3f60473 Servicio inicial
 
     ○
     │╲
@@ -450,18 +451,18 @@ eb93f44 Servicio inicial
 Finding:     TOKEN = &quot;REDACTED
 Secret:      REDACTED
 RuleID:      github-pat
-Entropy:     5.071928
+Entropy:     4.903056
 File:        config.py
 Line:        1
-Commit:      bc2a219897739861ba490d43854c50a322ff0212
+Commit:      8fd9620827224c3b3369c964b289972083ef2aee
 Author:      Equipo
 Email:       prueba@ejemplo.test
-Date:        2026-12-15T21:08:09Z
-Fingerprint: bc2a219897739861ba490d43854c50a322ff0212:config.py:github-pat:1
+Date:        2026-12-15T21:23:57Z
+Fingerprint: 8fd9620827224c3b3369c964b289972083ef2aee:config.py:github-pat:1
 
-9:08PM INF 4 commits scanned.
-9:08PM INF scanned ~92468 bytes (92.47 KB) in 536ms
-<span class="mal">9:08PM WRN leaks found: 1</span>
+9:23PM INF 4 commits scanned.
+9:23PM INF scanned ~92536 bytes (92.54 KB) in 577ms
+<span class="mal">9:23PM WRN leaks found: 1</span>
 <span class="mal">[código de salida: 1]</span></pre></div>
   <div class="paso-pie"><a href="#paso-18">← Anterior</a><a href="#paso-20">Siguiente →</a></div>
 </article>
@@ -474,7 +475,7 @@ Fingerprint: bc2a219897739861ba490d43854c50a322ff0212:config.py:github-pat:1
   <div class="terminal"><div class="barra"><i></i><i></i><i></i><span>Terminal</span></div><pre><span class="cmd"><span class="prompt">$</span> docker run --rm -v &quot;$PWD:/src:ro&quot; ghcr.io/google/osv-scanner:v2.7.1 scan source --allow-no-lockfiles -r /src</span>
 Scanning dir /src
 Starting filesystem walk for root: /
-End status: 63 dirs visited, 154 inodes visited, 0 Extract calls, 540.037157ms elapsed, 540.037337ms wall time
+End status: 63 dirs visited, 155 inodes visited, 0 Extract calls, 600.409274ms elapsed, 600.409475ms wall time
 No package sources found
 
 <span class="bien">No issues found</span>
@@ -492,7 +493,7 @@ jinja2==2.10
 Scanning dir /src
 Starting filesystem walk for root: /
 Scanned /src/requirements.txt file and found 1 package
-End status: 63 dirs visited, 155 inodes visited, 1 Extract calls, 567.214923ms elapsed, 567.215083ms wall time
+End status: 63 dirs visited, 156 inodes visited, 1 Extract calls, 558.705308ms elapsed, 558.705478ms wall time
 
 <span class="mal">Total 1 package affected by 6 known vulnerabilities (0 Critical, 2 High, 4 Medium, 0 Low, 0 Unknown) from 1 ecosystem.</span>
 6 vulnerabilities can be fixed.
@@ -546,10 +547,10 @@ seguridad-del-codigo.yml
 <article class="paso" id="paso-24">
   <div class="paso-cab"><span class="paso-num">24</span><h3>El modelo de amenazas, aprobado</h3></div>
   <div class="paso-texto">
-    <p><span class="etiqueta haces">Qué haces</span> Completas la tabla para el asistente: qué logra cada ataque, cómo se mitiga, qué prueba lo verifica y quién responde. Descartas con su motivo las amenazas que no aplican (no hay herramientas ni pesos propios), lo aprueba el CISO y registras su huella.</p>
-    <p><span class="etiqueta pasa">Qué pasa</span> El aviso desaparece. El modelo deja a la vista lo que falta: la inyección directa e indirecta sigue <b>abierta</b> hasta tener sus casos de ataque en el CI, que es otra tarea del mismo plan. <i>Como en el paso 16, aquí la evidencia se registró editando <code>evidencias.json</code>.</i></p>
+    <p><span class="etiqueta haces">Qué haces</span> Completas la tabla para el asistente: qué logra cada ataque, cómo se mitiga, qué prueba lo verifica y quién responde. Descartas con su motivo las amenazas que no aplican (no hay herramientas ni pesos propios) y lo aprueba el CISO. En el árbol registras la evidencia eligiendo el archivo, y vuelves a exportar el paquete (aquí, <code>paquete-amenazas.zip</code>).</p>
+    <p><span class="etiqueta pasa">Qué pasa</span> El árbol calcula la huella del archivo sin que salga de tu equipo; es la misma que comprueba el verificador. El aviso desaparece. El modelo deja a la vista lo que falta: la inyección directa e indirecta sigue <b>abierta</b> hasta tener sus casos de ataque en el CI, que es otra tarea del mismo plan.</p>
   </div>
-  <div class="terminal"><div class="barra"><i></i><i></i><i></i><span>Terminal</span></div><pre><span class="cmd"><span class="prompt">$</span> sed -n &#x27;/^| Id | Amenaza/,/^| A2 /p&#x27; cumplimiento/documentos/modelo-amenazas-ia.md &amp;&amp; git add . &amp;&amp; git commit -qm &quot;Aprobar el modelo de amenazas del asistente&quot; &amp;&amp; python -I cumplimiento/verificar_evidencias.py --hoy 2026-12-12 | grep -E &#x27;Seguridad de la IA|^Evidencias|^Resultado&#x27;</span>
+  <a class="captura" href="recorrido/p15.png" data-ampliar><img src="recorrido/p15.png" alt="Formulario de evidencia del modelo de amenazas con la huella calculada desde el archivo" loading="lazy"></a><div class="terminal"><div class="barra"><i></i><i></i><i></i><span>Terminal</span></div><pre><span class="cmd"><span class="prompt">$</span> unzip -o -q ../paquete-amenazas.zip cumplimiento/evidencias.json cumplimiento/estado-arbol.json &amp;&amp; sed -n &#x27;/^| Id | Amenaza/,/^| A2 /p&#x27; cumplimiento/documentos/modelo-amenazas-ia.md &amp;&amp; git add . &amp;&amp; git commit -qm &quot;Aprobar el modelo de amenazas del asistente&quot; &amp;&amp; python -I cumplimiento/verificar_evidencias.py --hoy 2026-12-12 | grep -E &#x27;Seguridad de la IA|^Evidencias|^Resultado&#x27;</span>
 | Id | Amenaza | Por dónde entra | Qué logra el atacante | Mitigación | Prueba que la verifica | Responsable | Estado |
 |---|---|---|---|---|---|---|---|
 | A1 | Inyección directa de instrucciones | Mensaje del usuario | Que el asistente ignore sus reglas | Instrucciones del sistema separadas del mensaje; el modelo no tiene herramientas | Casos de inyección directa en el CI | Líder técnico | Abierta: faltan los casos |
