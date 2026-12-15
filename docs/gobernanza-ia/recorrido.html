@@ -347,8 +347,8 @@ Archive:  ../paquete-cumplimiento.zip
 3d76ae5c1b4a0c4a5c46ca1c85d568f8cdbd765ce16cfbcbde22f16bc17d3d2a *cumplimiento/documentos/ciclo-desarrollo-seguro.md
 ecc0a5d327138fbd93e7d8b80d793cc3ed2d3f6984b51a556fc6ab0d7ff19d16 *cumplimiento/documentos/plan-formacion-ia.md
 ee5d31fb7cfa275c5311b7179d3cd9f35fed2b1c93cf714586e240cef507387e *cumplimiento/documentos/revision-requisitos.md
-89910ea Agregar el paquete de cumplimiento
-3f60473 Servicio inicial
+efa31a2 Agregar el paquete de cumplimiento
+e0b8845 Servicio inicial
 <span class="bien">[código de salida: 0]</span></pre></div>
   <div class="paso-pie"><a href="#paso-13">← Anterior</a><a href="#paso-15">Siguiente →</a></div>
 </article>
@@ -436,11 +436,11 @@ Evidencias: 7 cumplidas, 42 pendientes; 24 controles declarados.
   </div>
   <div class="terminal"><div class="barra"><i></i><i></i><i></i><span>Terminal</span></div><pre><span class="cmd"><span class="prompt">$</span> ls config.py; git log --oneline &amp;&amp; docker run --rm -v &quot;$PWD:/repo&quot; ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --redact --verbose</span>
 <span class="mal">ls: cannot access &#x27;config.py&#x27;: No such file or directory</span>
-c98ad44 Quitar la configuración
-8fd9620 Agregar configuración
-6365886 Renovar la revisión de requisitos
-89910ea Agregar el paquete de cumplimiento
-3f60473 Servicio inicial
+b95ca70 Quitar la configuración
+e597b16 Agregar configuración
+74ff47a Renovar la revisión de requisitos
+efa31a2 Agregar el paquete de cumplimiento
+e0b8845 Servicio inicial
 
     ○
     │╲
@@ -451,18 +451,18 @@ c98ad44 Quitar la configuración
 Finding:     TOKEN = &quot;REDACTED
 Secret:      REDACTED
 RuleID:      github-pat
-Entropy:     4.903056
+Entropy:     4.734184
 File:        config.py
 Line:        1
-Commit:      8fd9620827224c3b3369c964b289972083ef2aee
+Commit:      e597b161f2b2b66ca0ca99042fd48c81c2295d01
 Author:      Equipo
 Email:       prueba@ejemplo.test
-Date:        2026-12-15T21:23:57Z
-Fingerprint: 8fd9620827224c3b3369c964b289972083ef2aee:config.py:github-pat:1
+Date:        2026-12-15T21:32:08Z
+Fingerprint: e597b161f2b2b66ca0ca99042fd48c81c2295d01:config.py:github-pat:1
 
-9:23PM INF 4 commits scanned.
-9:23PM INF scanned ~92536 bytes (92.54 KB) in 577ms
-<span class="mal">9:23PM WRN leaks found: 1</span>
+9:32PM INF 4 commits scanned.
+9:32PM INF scanned ~92619 bytes (92.62 KB) in 625ms
+<span class="mal">9:32PM WRN leaks found: 1</span>
 <span class="mal">[código de salida: 1]</span></pre></div>
   <div class="paso-pie"><a href="#paso-18">← Anterior</a><a href="#paso-20">Siguiente →</a></div>
 </article>
@@ -475,7 +475,7 @@ Fingerprint: 8fd9620827224c3b3369c964b289972083ef2aee:config.py:github-pat:1
   <div class="terminal"><div class="barra"><i></i><i></i><i></i><span>Terminal</span></div><pre><span class="cmd"><span class="prompt">$</span> docker run --rm -v &quot;$PWD:/src:ro&quot; ghcr.io/google/osv-scanner:v2.7.1 scan source --allow-no-lockfiles -r /src</span>
 Scanning dir /src
 Starting filesystem walk for root: /
-End status: 63 dirs visited, 155 inodes visited, 0 Extract calls, 600.409274ms elapsed, 600.409475ms wall time
+End status: 62 dirs visited, 154 inodes visited, 0 Extract calls, 538.077046ms elapsed, 538.077497ms wall time
 No package sources found
 
 <span class="bien">No issues found</span>
@@ -493,7 +493,7 @@ jinja2==2.10
 Scanning dir /src
 Starting filesystem walk for root: /
 Scanned /src/requirements.txt file and found 1 package
-End status: 63 dirs visited, 156 inodes visited, 1 Extract calls, 558.705308ms elapsed, 558.705478ms wall time
+End status: 62 dirs visited, 155 inodes visited, 1 Extract calls, 551.75319ms elapsed, 551.75337ms wall time
 
 <span class="mal">Total 1 package affected by 6 known vulnerabilities (0 Critical, 2 High, 4 Medium, 0 Low, 0 Unknown) from 1 ecosystem.</span>
 6 vulnerabilities can be fixed.
@@ -611,10 +611,10 @@ Archive:  ../expediente-cumplimiento.zip
        63  2026-12-12 00:00   cumplimiento/documentos/plan-formacion-ia.md
       315  2026-12-12 00:00   cumplimiento/documentos/prueba-eficacia-secretos.md
        26  2026-12-12 00:00   cumplimiento/documentos/revision-requisitos.md
-    32492  2026-12-12 00:00   cumplimiento/evidencias.json
+    32575  2026-12-12 00:00   cumplimiento/evidencias.json
     13170  2026-12-12 00:00   cumplimiento/verificar_evidencias.py
 ---------                     -------
-    56715                     10 files
+    56798                     10 files
 <span class="bien">[código de salida: 0]</span></pre></div>
   <div class="paso-pie"><a href="#paso-26">← Anterior</a><a href="#paso-28">Siguiente →</a></div>
 </article>

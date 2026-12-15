@@ -77,8 +77,8 @@ window.HOY_PRUEBA = "2026-12-12";
     const revision = new TextDecoder().decode(bytes).match(/^\| Próxima revisión \| (\d{4}-\d{2}-\d{2}) \|$/m);
     if (!revision) throw new Error("el modelo de amenazas no dice su próxima revisión");
     f.revisar_antes_de.value = revision[1];
-    // El árbol propone «Registro operativo» para esta tarea; el modelo lleva aprobación, así que se elige «Documento aprobado».
-    Object.entries({ tipo: "documento", responsable: "Responsable de seguridad", aprobado_por: "CISO", notas: "Asistente de clientes (modelo de un proveedor con RAG)." })
+    if (f.tipo.value !== "documento") throw new Error("el árbol no propone «Documento aprobado» para el modelo de amenazas");
+    Object.entries({ responsable: "Responsable de seguridad", aprobado_por: "CISO", notas: "Asistente de clientes (modelo de un proveedor con RAG)." })
       .forEach(([k, v]) => { f[k].value = v; });
     const dt = new DataTransfer(); dt.items.add(new File([bytes], "modelo-amenazas-ia.md", { type: "text/markdown" }));
     f.archivo.files = dt.files; f.archivo.dispatchEvent(new Event("change"));

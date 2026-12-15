@@ -111,6 +111,31 @@ class PlanDeSeguridadDeLaIA(unittest.TestCase):
                        "seguridadIA", "pruebas")
         self.assertIn("ejecucion-ci", [i["evidencia"] for i in items if i["tipo"] == "hacer"])
 
+    def test_el_modelo_de_amenazas_se_evidencia_con_un_documento_aprobado(self):
+        # La plantilla del modelo lleva «Aprobado por»: un registro operativo no exige aprobación ni huella.
+        for respuesta in ("no", "parcial"):
+            with self.subTest(amenazas=respuesta):
+                salida = arbol(BASE, {"seguridadIA": {"componentes": ["llmApi"], "amenazas": respuesta}})
+                items = [i for i in tareas(salida, "seguridadIA", "amenazas") if i["tipo"] == "hacer"]
+                self.assertTrue(items)
+                self.assertEqual({"documento"}, {i["evidencia"] for i in items}, items)
+                registradas = {e["tipo"] for e in salida["registro"]["evidencias"]
+                               if e["plan"] == "seguridadIA" and e["tarea"] in [i["texto"] for i in items]}
+                self.assertEqual({"documento"}, registradas)
+
+    def test_la_fuga_de_datos_se_evidencia_con_el_ci(self):
+        # «…antes de que el RAG recupere documentos» no es un documento: se demuestra con una prueba de que un
+        # usuario no recupera lo que no puede ver.
+        items = tareas(arbol(BASE, {"seguridadIA": {"componentes": ["rag"], "fuga": "no"}}), "seguridadIA", "fuga")
+        hacer = [i for i in items if i["tipo"] == "hacer"]
+        self.assertEqual(2, len(hacer), items)
+        self.assertEqual({"ejecucion-ci"}, {i["evidencia"] for i in hacer}, hacer)
+
+    def test_el_modelado_de_amenazas_del_ciclo_de_desarrollo_sigue_siendo_un_registro(self):
+        # En sdlc es una actividad que se repite en cada cambio de arquitectura, no un documento único.
+        items = tareas(arbol(BASE, {"sdlc": {"amenazas": "no"}}), "sdlc", "amenazas")
+        self.assertEqual(["registro"], [i["evidencia"] for i in items if i["tipo"] == "hacer"])
+
     def test_las_tareas_van_al_registro_de_evidencias_con_su_referencia(self):
         salida = arbol(BASE, {"seguridadIA": {"componentes": ["llmApi"], "amenazas": "no"}})
         registro = salida["registro"]

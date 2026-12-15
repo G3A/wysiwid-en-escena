@@ -2356,7 +2356,9 @@ function tipoDe(texto) {
   return "registro";
 }
 
-// Fichas propias de algunos nodos: criterio de aceptación y pasos más precisos que los del tipo de evidencia.
+// Fichas propias de algunos nodos: criterio de aceptación y pasos más precisos que los del tipo de evidencia. «tipo»
+// fija el tipo de evidencia de todas las tareas del nodo cuando el texto engaña a tipoDe (no cambies el texto: el id de
+// la tarea es su huella y quien ya registró la evidencia la perdería).
 const FICHAS = {
   "sdlc:c825": { criterio: "El ciclo está escrito y aprobado, y una muestra de PR recientes muestra que se siguió: decisión, prueba, revisión y CI." },
   "sdlc:marco": { criterio: "El documento del ciclo dice qué marco sigue y cómo cada práctica del marco se cumple o por qué no aplica." },
@@ -2380,11 +2382,12 @@ const FICHAS = {
   "sdlc:c833": { criterio: "Las pruebas crean sus propios datos; no hay copias de producción sin enmascarar en ambientes de prueba." },
   "sdlc:c834": { criterio: "Cada auditoría técnica sobre sistemas en operación tiene un acuerdo previo firmado." },
   "sdlc:acuerdo": { criterio: "El acuerdo firmado fija alcance, horario, cuentas de solo lectura, respaldo previo y cómo se detiene si algo falla." },
-  "seguridadIA:amenazas": { criterio: "Cada sistema de IA del inventario tiene un modelo de amenazas fechado y aprobado; cada amenaza tiene mitigación, prueba, responsable y estado." },
+  "seguridadIA:amenazas": { tipo: "documento", criterio: "Cada sistema de IA del inventario tiene un modelo de amenazas fechado y aprobado; cada amenaza tiene mitigación, prueba, responsable y estado." },
   "seguridadIA:inyeccion": { criterio: "El CI corre casos de inyección directa e indirecta y falla si el sistema obedece; se comprobó quitando una defensa a propósito.",
     como: ["Reúne casos de ataque: instrucciones en el mensaje del usuario y escondidas en documentos, páginas o resultados de herramientas.",
       "Escribe una prueba por caso que falle si el sistema obedece la instrucción inyectada o filtra lo que no debe.",
       "Quita una defensa a propósito, comprueba que el CI falla y restáurala.", "Registra el archivo de pruebas y la ejecución del CI."] },
+  "seguridadIA:fuga": { tipo: "ejecucion-ci", criterio: "El CI prueba que un usuario no recupera documentos que no puede ver y que las instrucciones del sistema no se pueden extraer; falló al quitar el filtro a propósito." },
   "seguridadIA:permisos": { criterio: "La configuración muestra credenciales propias del agente con el mínimo permiso, y el registro muestra la aprobación humana de cada acción irreversible." },
   "seguridadIA:pruebas": { criterio: "Existe una ejecución del CI con los casos de ataque en verde y otra en rojo por una falla introducida a propósito." },
   "seguridadIA:respuesta": { criterio: "El procedimiento de incidentes incluye los de seguridad de la IA y hay registro de un ensayo del último año en que se detuvo y se restauró el sistema." },
@@ -2412,9 +2415,9 @@ const PLANTILLA_NODO = {
 };
 
 function fichaDe(plan, n, item) {
-  const tipo = tipoDe(item.texto);
-  const base = TIPOS_EVIDENCIA[tipo];
   const propia = FICHAS[plan.id + ":" + n.id] || {};
+  const tipo = propia.tipo || tipoDe(item.texto);
+  const base = TIPOS_EVIDENCIA[tipo];
   const pl = PLANTILLA_NODO[plan.id + ":" + n.id] || (tipo === "acta" ? "acta" : null);
   return { tipo, criterio: propia.criterio || base.criterio, como: propia.como || base.como, plantilla: pl };
 }
