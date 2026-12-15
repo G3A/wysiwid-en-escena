@@ -257,6 +257,11 @@ class CIDeLaCarpeta(unittest.TestCase):
         self.assertIn("python -m unittest discover -s docs/gobernanza-ia/pruebas", flujo)
         self.assertIn('grep -q "skipped=" salida.txt', flujo)
 
+    def test_una_prueba_fallida_no_se_pierde_en_la_tuberia(self):
+        # Sin «shell: bash», GitHub corre el paso con «bash -e», sin pipefail: «unittest | tee» termina con el código de
+        # tee y el check sale verde con pruebas en rojo. Pasó en la primera ejecución en GitHub (15/12/2026).
+        self.assertRegex(self.flujo(), r"(?m)^      - shell: bash\n        run: \|\n          python -m unittest discover ")
+
     def test_la_carpeta_fija_lf_tambien_en_el_disco(self):
         # Con core.autocrlf=true (lo habitual en Windows), git saca los archivos con CRLF y el árbol, el visor y las
         # pruebas dejan de reconocerse (pasó el 15/12/2026 después de un rebase). El .gitattributes lo impide.

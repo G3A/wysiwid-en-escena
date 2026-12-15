@@ -710,7 +710,10 @@ class FirmaConClavePropiaEnCosign(unittest.TestCase):
         argumentos = shlex.split(linea)
         self.assertEqual("cosign", argumentos[0])
         variables = [x for nombre in (env or {}) for x in ("-e", nombre)]
-        return subprocess.run([DOCKER, "run", "--rm", "--network", "none", *variables, "-v", f"{carpeta}:/w", "-w", "/w",
+        # En Linux la carpeta temporal es 0700 y la imagen corre con un usuario sin privilegios que no podría leerla
+        # (falló así en el CI): el contenedor usa el mismo usuario que la prueba. Docker Desktop en Windows no lo exige.
+        usuario = ["--user", f"{os.getuid()}:{os.getgid()}"] if hasattr(os, "getuid") else []
+        return subprocess.run([DOCKER, "run", "--rm", "--network", "none", *usuario, *variables, "-v", f"{carpeta}:/w", "-w", "/w",
                                f"ghcr.io/sigstore/cosign/cosign:{version}", *argumentos[1:]],
                               capture_output=True, text=True, encoding="utf-8", errors="replace",
                               env={**os.environ, **(env or {})}, timeout=300)

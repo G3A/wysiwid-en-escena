@@ -7,7 +7,7 @@ sin que lo pida).
 
 ## Para empezar la próxima sesión
 
-1. Corre las pruebas: `python -m unittest discover -s docs/gobernanza-ia/pruebas` debe dar **231, OK** (las del visor
+1. Corre las pruebas: `python -m unittest discover -s docs/gobernanza-ia/pruebas` debe dar **232, OK** (las del visor
    y del árbol necesitan Node; las del navegador, Chrome y Firefox; la de cosign, Docker; y las de cada uno se saltan
    si no está).
 2. Mira el estado del **pendiente 1** (el PR #2 de la rama `gobernanza-ia`): si sigue abierto, trabaja en esa rama
@@ -69,6 +69,10 @@ agentes en paralelo cuando son varias) y lo que no se pudo leer se anota como ta
   `CIDeLaCarpeta`. Hallazgo: el `rebase` que reescribió el autor sacó 17 archivos con CRLF (`core.autocrlf=true`) y
   110 pruebas fallaron en local (lo commiteado seguía en LF); `docs/gobernanza-ia/.gitattributes` fija ahora
   `eol=lf` y marca PNG y ZIP como binarios.
+  En la primera ejecución en GitHub el check salió verde con una prueba en rojo: sin `shell: bash`, GitHub corre el
+  paso con `bash -e`, sin pipefail, y el código de `tee` tapó el de `unittest`. El paso declara ahora `shell: bash`
+  (prueba `test_una_prueba_fallida_no_se_pierde_en_la_tuberia`). La prueba que falló era la de cosign: en Linux la
+  carpeta temporal es 0700 y la imagen corre con otro usuario; el contenedor usa ahora el de la prueba (`--user`).
 
 - **15/12/2026 — pendiente 2, Rulesets**: en un repositorio público temporal (G3A/prueba-rulesets-rama, borrado al
   terminar), con un flujo mínimo de tres trabajos (`evidencias`, `secretos`, `dependencias`) y dos rulesets sobre la
@@ -389,7 +393,7 @@ siendo la 1.0 y el árbol no cita el borrador.
 ## Cómo validar
 
 ```bash
-python -m unittest discover -s docs/gobernanza-ia/pruebas          # 231 pruebas; las del visor y del árbol necesitan Node, las del navegador Chrome y Firefox
+python -m unittest discover -s docs/gobernanza-ia/pruebas          # 232 pruebas; las del visor y del árbol necesitan Node, las del navegador Chrome y Firefox
 python docs/gobernanza-ia/fuente/construir_recorrido.py --chrome "<chrome>" [--bash "<bash de Git en Windows>"]   # Docker en marcha
 ```
 

@@ -30,7 +30,9 @@ jobs:
         with:
           python-version: "3.13"
       # Una prueba se salta si falta su herramienta. En el CI eso es una prueba que no corrió: si se salta alguna, falla.
-      - run: |
+      # «shell: bash» agrega pipefail: sin él, GitHub usa «bash -e» y el código de «tee» taparía una prueba fallida.
+      - shell: bash
+        run: |
           python -m unittest discover -s docs/gobernanza-ia/pruebas 2>&1 | tee salida.txt
           if grep -q "skipped=" salida.txt; then
             echo "::error::Se saltaron pruebas: falta una herramienta en el runner (ver salida.txt)."
