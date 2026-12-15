@@ -1,33 +1,43 @@
 # Estado de docs/gobernanza-ia (para retomar)
 
-Última sesión: 15 de diciembre de 2026. **Commiteado en la rama local `gobernanza-ia`** (creada desde `main` el
-15/12/2026, a pedido del dueño): la carpeta `docs/gobernanza-ia/` y los cambios de `README.md`, `AGENTS.md` y
-`.gitignore` de la raíz. **Sin push ni PR**: eso también lo decide el dueño (regla del repo: no hacer commit ni push
-sin que lo pida).
+Última sesión: 15 de diciembre de 2026. La rama `gobernanza-ia` (desde `main`) está **subida, con el PR #2 abierto
+hacia `main` y sin fusionar**: la carpeta `docs/gobernanza-ia/`, su CI (`.github/workflows/gobernanza-ia.yml`) y los
+cambios de `README.md`, `AGENTS.md` y `.gitignore` de la raíz. El check del PR está en verde de verdad (232, OK en
+GitHub, ninguna saltada). Fusionar lo decide el dueño.
 
 ## Para empezar la próxima sesión
 
 1. Corre las pruebas: `python -m unittest discover -s docs/gobernanza-ia/pruebas` debe dar **232, OK** (las del visor
    y del árbol necesitan Node; las del navegador, Chrome y Firefox; la de cosign, Docker; y las de cada uno se saltan
-   si no está).
-2. Mira el estado del **pendiente 1** (el PR #2 de la rama `gobernanza-ia`): si sigue abierto, trabaja en esa rama
-   (`git switch gobernanza-ia`); si ya se fusionó, parte de `main`. Haz commit y push solo si el dueño lo pide. Las capturas y los ZIP de
-   ejemplo se regeneraron por última vez el 15/12/2026.
+   si no está). Si fallan muchas de golpe, mira primero los fines de línea (ver «Entorno»).
+2. Mira el estado del PR #2 (`gh pr view 2`): si sigue abierto, trabaja en la rama `gobernanza-ia`; si ya se fusionó,
+   parte de `main` en una rama nueva. Haz commit y push solo si el dueño lo pide. **Antes de cada push**, comprueba que
+   todos los commits nuevos usan la dirección noreply (`git log origin/main..HEAD --format='%ae %ce' | sort -u`; regla
+   en «Reglas de trabajo» de `AGENTS.md`). Después de un push que toque la carpeta, espera el flujo `gobernanza-ia` y
+   lee su log (`Ran N tests` y `OK`), no solo el color del check. Las capturas y los ZIP de ejemplo se regeneraron por
+   última vez el 15/12/2026.
 3. Ya están hechos 2, 3, 4, 5, 6, 7, 8, 9 y 11 (con lo que quedó abierto anotado en cada uno). **Lo que queda son
    decisiones del dueño**; pregúntale, no lo empieces por tu cuenta:
+   - **fusionar el PR #2**;
+   - fuera de esta carpeta, el pendiente 1 de `AGENTS.md`, **proteger `main`** con los dos rulesets de
+     `proteger-rama.md` (probados el 15/12/2026; con una sola persona, la protección clásica bloquea todos los PR).
+     Cambia la configuración de GitHub: pide permiso explícito. Antes hay que resolver un problema: los flujos
+     `ejemplo-talleres` y `gobernanza-ia` solo corren si cambian sus rutas, y un check obligatorio que no corre deja
+     el PR esperando para siempre. Propón al dueño una de dos salidas: que cada flujo corra en todo PR y salte el
+     trabajo pesado cuando no cambió su carpeta, o exigir solo checks que corran siempre. El 15/12/2026, antes de la
+     prueba de rulesets, dijo «no por ahora»;
    - el **10** (opcional, no pedido): crear issues de GitHub desde las tareas; el 15/12/2026 dijo que no (no lo
-     vuelvas a ofrecer salvo que él lo saque);
-   - fuera de esta carpeta, el pendiente 1 de `AGENTS.md`, **proteger `main`**: revisión de CODEOWNERS y los tres
-     trabajos del flujo `ejemplo-talleres` como checks obligatorios. Cambia la configuración de GitHub (acción
-     externa): pide permiso explícito y advierte que, con una sola persona, exigir la aprobación de otra bloquea
-     todos los PR, salvo con los dos rulesets de `proteger-rama.md` (probados el 15/12/2026; ver Historial). El
-     15/12/2026, antes de esa prueba, dijo «no por ahora». Los demás pendientes de `AGENTS.md` (2 a 7) son del ejemplo Java, no de esta carpeta.
+     vuelvas a ofrecer salvo que él lo saque).
+   Los demás pendientes de `AGENTS.md` (2 a 7) son del ejemplo Java, no de esta carpeta.
 4. Si el dueño quiere seguir construyendo, ofrécele lo que quedó abierto (no hay trabajo pedido pendiente); que
    elija él:
-   - correr los casos de ataque también contra un modelo real cuando haya una clave de API (pendiente 7; el dueño
-     eligió el 15/12/2026 solo el modelo simulado: pregúntale antes);
    - probar el trabajo `firmar` (cosign) en GitHub real, en un repositorio privado temporal (pendiente 3; pide permiso
-     antes de crearlo).
+     antes de crearlo);
+   - comprobar en GitHub que una prueba en rojo pone en rojo el check del flujo `gobernanza-ia` (hoy lo respaldan la
+     prueba que exige `shell: bash` y una demostración local; en GitHub pide un commit roto a propósito y su reversión
+     en el PR, o un repositorio temporal);
+   - correr los casos de ataque también contra un modelo real cuando haya una clave de API (pendiente 7; el dueño
+     eligió el 15/12/2026 solo el modelo simulado: pregúntale antes).
 5. Si pasaron semanas, revisa primero las leyes que cambian rápido (ver el pendiente 5): el proyecto de IA de Chile, el
    PL 2338 de Brasil, el PL 025 de Colombia, el litigio de Colorado y la publicación del Ómnibus IV en el DOUE. Cada
    corrección, con su prueba en `LeyesPorPais` o `TextoVigenteDelRGPD`, y el recorrido regenerado si cambia p02 o p03.
@@ -52,9 +62,17 @@ Entorno (máquina del dueño, Windows):
   `arnes.js`, `recorrido.sh` y `recorrido.plantilla.html`.
 - Para editar archivos con texto en español o con comillas y barras, usa la herramienta de edición o un script de
   Python en el scratchpad; `sed` y los heredocs con escapes fallaron varias veces en Git Bash.
-- `core.autocrlf=true`: en la copia de trabajo, los archivos que git ya sigue (`README.md`, `AGENTS.md`) tienen CRLF
-  y git los guarda con LF. Un script que busque `\n` en ellos no encuentra nada; usa la herramienta de edición. Los
-  archivos de `docs/gobernanza-ia/` son LF (escríbelos con `newline="\n"`).
+- `core.autocrlf=true`: en la copia de trabajo, los archivos de fuera de la carpeta (`README.md`, `AGENTS.md`,
+  `.github/`) tienen CRLF y git los guarda con LF. Un script que busque `\n` en ellos no encuentra nada; usa la
+  herramienta de edición. Los de `docs/gobernanza-ia/` son LF también en el disco gracias a su `.gitattributes`
+  (escríbelos con `newline="\n"`). Si un `rebase` o un `checkout` los dejara con CRLF, fallan más de cien pruebas:
+  `git ls-files --eol docs/gobernanza-ia | grep w/crlf` lo muestra.
+- Identidad de git: la configuración local del repositorio usa `Gustavo A <4855379+G3A@users.noreply.github.com>`, y
+  los ganchos locales `pre-commit` y `pre-push` (en `.git/hooks/`, no versionados) rechazan cualquier otro correo. Si
+  trabajas en otro clon, recréalos antes del primer commit. Nunca escribas el correo global de la máquina en el repo.
+- En GitHub Actions, un `run:` sin `shell: bash` corre con `bash -e`, sin pipefail: un fallo antes de una tubería se
+  pierde. En los flujos, el último comando de cada tubería debe ser el que decide, o el paso debe declarar
+  `shell: bash`.
 
 Forma de trabajo acordada: primero la prueba que falla, luego el cambio, luego una falla introducida a propósito para
 confirmar que la prueba la detecta; las referencias legales y normativas se verifican en fuentes oficiales (con
