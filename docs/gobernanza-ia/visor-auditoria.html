@@ -641,6 +641,7 @@ function dibujarEvidencias() {
   if (!res.registro) { $("#sec-evidencias").innerHTML = ""; return; }
   const evidencias = res.registro.evidencias || [];
   const pasa = (ev, d) => filtroEv === "todas" || (filtroEv === "errores" && d.problemas.some(p => p.nivel === "error"))
+    || (filtroEv === "vencidas" && d.problemas.some(p => p.clave === "vencida"))
     || (filtroEv === "avisos" && d.problemas.some(p => p.clave === "vence-pronto"))
     || (filtroEv === "eficacia" && d.problemas.some(p => p.clave === "degradado" || p.clave === "ineficaz"))
     || (filtroEv === "cumplidas" && ev.estado === "cumplida")
@@ -657,7 +658,7 @@ function dibujarEvidencias() {
       <td class="fechas">${esc(ev.fecha || "—")}<div class="sub">Revisar antes de<br>${esc(ev.revisar_antes_de || "—")}</div></td>
       <td>${d.problemas.length ? `<ul class="problemas">${d.problemas.map(p => `<li class="${p.nivel}">${esc(p.texto)}</li>`).join("")}</ul>` : ""}${ev.criterio ? `<div class="sub">Criterio: ${esc(ev.criterio)}</div>` : ""}${ev.notas ? `<div class="sub">Notas: ${esc(ev.notas)}</div>` : ""}</td>
     </tr>`).join("");
-  const opciones = [["todas", "Todas"], ["cumplidas", "Cumplidas"], ["errores", "Con errores"], ["avisos", "Vencen pronto"], ["eficacia", "Degradadas o ineficaces"], ["pendientes", "Pendientes"]];
+  const opciones = [["todas", "Todas"], ["cumplidas", "Cumplidas"], ["errores", "Con errores"], ["vencidas", "Vencidas"], ["avisos", "Vencen pronto"], ["eficacia", "Degradadas o ineficaces"], ["pendientes", "Pendientes"]];
   $("#sec-evidencias").innerHTML = `<h2>Evidencias</h2>
     <div class="fila filtros no-imprimir">${opciones.map(([v, t]) => `<button data-filtro="${v}" class="${v === filtroEv ? "primario" : ""}">${t}</button>`).join("")}</div>
     ${filaPilares(opcionesP, "data-pilar-ev", filtroPilarEv)}

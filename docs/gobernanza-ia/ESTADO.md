@@ -24,7 +24,6 @@ sin que lo pida).
    elija él:
    - correr los casos de ataque también contra un modelo real cuando haya una clave de API (pendiente 7; el dueño
      eligió el 15/12/2026 solo el modelo simulado: pregúntale antes);
-   - un filtro «Vencidas» propio en el visor (pendiente 9);
    - probar Rulesets como alternativa a la protección clásica de rama, en un repositorio temporal (pendiente 2; pide
      permiso antes de crearlo);
    - firma del expediente en repositorios privados sin Enterprise Cloud, con cosign y clave propia (pendiente 3).
@@ -61,6 +60,12 @@ confirmar que la prueba la detecta; las referencias legales y normativas se veri
 agentes en paralelo cuando son varias) y lo que no se pudo leer se anota como tal.
 
 ## Historial
+
+- **15/12/2026 — pendiente 9, filtro «Vencidas»**: el visor tiene un filtro «Vencidas» (problema con clave `vencida`)
+  entre «Con errores» y «Vencen pronto». Una vencida sigue también en «Con errores», porque es error del CI. La prueba
+  del navegador agrega `e:7` (vencida, control B, sin pilar), así que B pasa a «Con observaciones»; la combinación
+  vacía de filtros es ahora «Vencen pronto» + «Sin pilar». Falla introducida a propósito (el filtro buscaba
+  `vence-pronto`) detectada en Chrome y Firefox. Recorrido regenerado (las capturas del visor muestran el botón).
 
 - **15/12/2026 — pendiente 7, casos de ataque**: plantilla `cumplimiento/plantillas/casos-ataque-ia.py` en el paquete
   (nodo `seguridadIA:inyeccion`), un archivo Python fijo dentro del árbol, solo con biblioteca estándar. Sus casos
@@ -423,8 +428,7 @@ corren contra los dos (`ReglasDelVisor` hereda de ella).
 8. **Pilares**: hecho el 15/12/2026 (ver Historial), con filtro por pilar en el visor (Controles y Evidencias)
    y en la lista de planes del árbol. `datos` es seguridad + cumplimiento (lo decidió el dueño). En el visor, al imprimir
    con un filtro activo sale solo lo filtrado; en el árbol, la impresión no depende del filtro.
-9. **Filtros del visor**: hecho el 15/12/2026 (ver Historial). Las vencidas siguen solo en «Con errores»; no hay un
-   filtro «Vencidas» propio.
+9. **Filtros del visor**: hecho el 15/12/2026 (ver Historial), con «Vencidas» propio. Nada pendiente.
 10. Opcional: capa 3 propuesta y no pedida (crear issues de GitHub desde las tareas).
 11. **Menciones en la raíz**: hecho el 15/12/2026 (ver Historial). Si cambia el número de pasos del recorrido,
    actualiza `README.md` y `AGENTS.md` (la prueba lo exige).

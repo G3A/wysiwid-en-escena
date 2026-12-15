@@ -203,7 +203,7 @@ GUION_VISOR = """<script>
     document.querySelector('#sec-evidencias [data-filtro="pendientes"]').click();
     document.querySelector('#sec-evidencias [data-pilar-ev="<b>otro</b>"]').click();
     salida.combinado = idsEv();
-    document.querySelector('#sec-evidencias [data-filtro="errores"]').click();
+    document.querySelector('#sec-evidencias [data-filtro="avisos"]').click();
     document.querySelector('#sec-evidencias [data-pilar-ev="sin"]').click();
     salida.combinadoVacio = document.querySelector("#sec-evidencias tbody").textContent.trim();
     document.querySelector('#sec-evidencias [data-filtro="todas"]').click();
@@ -420,7 +420,9 @@ class VisorEnElNavegador(EnUnNavegador):
                                    {**base, "id": "e:4", "referencias": ["C"], "resultado": "eficaz"},
                                    {**base, "id": "e:5", "referencias": ["D"], "tipo": "configuracion",
                                     "revisar_antes_de": "2026-12-30"},                     # vence pronto
-                                   {**base, "id": "e:6", "referencias": ["D"], "tipo": "configuracion", "estado": "pendiente"}]}
+                                   {**base, "id": "e:6", "referencias": ["D"], "tipo": "configuracion", "estado": "pendiente"},
+                                   {**base, "id": "e:7", "referencias": ["B"], "tipo": "configuracion",
+                                    "revisar_antes_de": "2026-11-30"}]}                    # vencida
         (raiz / "cumplimiento" / "evidencias.json").write_text(json.dumps(registro, ensure_ascii=False), encoding="utf-8")
         expediente = tmp / "expediente.zip"
         subprocess.run([sys.executable, "-I", *(["-c", FORZAR_ZIP64] if zip64 else []),
@@ -435,7 +437,7 @@ class VisorEnElNavegador(EnUnNavegador):
         return salida
 
     def comprobar(self, salida):
-        estados = {"A": "Control ineficaz", "B": "Vigente, control degradado", "C": "Con evidencia vigente",
+        estados = {"A": "Control ineficaz", "B": "Con observaciones", "C": "Con evidencia vigente",
                    "D": "Vigente, vence pronto"}
         self.assertEqual(estados, salida["controles"])
         self.assertEqual("alerta bien", salida["integridad"])
@@ -452,22 +454,24 @@ class VisorEnElNavegador(EnUnNavegador):
                           ["sin", "Sin pilar (1)", True, ["B"]]], salida["filtrosPilar"])
         self.assertFalse(salida["filaSinPilares"])
         # En Evidencias: el pilar de cada evidencia es el de los controles que cita; se combina con el filtro de estado.
-        self.assertEqual([["todos", "Todos", True, ["e:1", "e:2", "e:3", "e:4", "e:5", "e:6"]],
+        self.assertEqual([["todos", "Todos", True, ["e:1", "e:2", "e:3", "e:4", "e:5", "e:6", "e:7"]],
                           ["seguridad", "Seguridad (2)", True, ["e:1", "e:2"]],
                           ["cumplimiento", "Cumplimiento (2)", True, ["e:1", "e:2"]],
                           ["transversal", "Transversal: eficacia (1)", True, ["e:4"]],
                           ["<b>otro</b>", "<b>otro</b> (2)", True, ["e:5", "e:6"]],
-                          ["sin", "Sin pilar (1)", True, ["e:3"]]], salida["pilaresEv"])
+                          ["sin", "Sin pilar (2)", True, ["e:3", "e:7"]]], salida["pilaresEv"])
         self.assertEqual(["e:6"], salida["combinado"])
         self.assertEqual("Ninguna con este filtro.", salida["combinadoVacio"])
         for etiqueta in ("Ineficaz", "Degradado", "Válida"):
             self.assertIn(etiqueta, salida["chips"])
         self.assertEqual(1, salida["chips"].count("Vence pronto"))     # e:5; la degradada no se rotula así
-        # «Vencen pronto» no mezcla las pruebas degradadas; ellas y las ineficaces tienen su propio filtro.
+        # «Vencen pronto» no mezcla las pruebas degradadas; ellas y las ineficaces tienen su propio filtro. Las vencidas
+        # tienen el suyo y siguen también en «Con errores» (son error del CI).
         filtros = {f: (x["etiqueta"], x["ids"]) for f, x in salida["filtros"].items()}
-        self.assertEqual({"todas": ("Todas", ["e:1", "e:2", "e:3", "e:4", "e:5", "e:6"]),
-                          "cumplidas": ("Cumplidas", ["e:1", "e:2", "e:3", "e:4", "e:5"]),
-                          "errores": ("Con errores", ["e:1"]),
+        self.assertEqual({"todas": ("Todas", ["e:1", "e:2", "e:3", "e:4", "e:5", "e:6", "e:7"]),
+                          "cumplidas": ("Cumplidas", ["e:1", "e:2", "e:3", "e:4", "e:5", "e:7"]),
+                          "errores": ("Con errores", ["e:1", "e:7"]),
+                          "vencidas": ("Vencidas", ["e:7"]),
                           "avisos": ("Vencen pronto", ["e:5"]),
                           "eficacia": ("Degradadas o ineficaces", ["e:1", "e:3"]),
                           "pendientes": ("Pendientes", ["e:6"])}, filtros)

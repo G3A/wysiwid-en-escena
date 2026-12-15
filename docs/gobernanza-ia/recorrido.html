@@ -350,8 +350,8 @@ Archive:  ../paquete-cumplimiento.zip
 3d76ae5c1b4a0c4a5c46ca1c85d568f8cdbd765ce16cfbcbde22f16bc17d3d2a *cumplimiento/documentos/ciclo-desarrollo-seguro.md
 ecc0a5d327138fbd93e7d8b80d793cc3ed2d3f6984b51a556fc6ab0d7ff19d16 *cumplimiento/documentos/plan-formacion-ia.md
 ee5d31fb7cfa275c5311b7179d3cd9f35fed2b1c93cf714586e240cef507387e *cumplimiento/documentos/revision-requisitos.md
-9827901 Agregar el paquete de cumplimiento
-c3be1fd Servicio inicial
+207afbe Agregar el paquete de cumplimiento
+809bf70 Servicio inicial
 <span class="bien">[código de salida: 0]</span></pre></div>
   <div class="paso-pie"><a href="#paso-13">← Anterior</a><a href="#paso-15">Siguiente →</a></div>
 </article>
@@ -439,11 +439,11 @@ Evidencias: 7 cumplidas, 42 pendientes; 24 controles declarados.
   </div>
   <div class="terminal"><div class="barra"><i></i><i></i><i></i><span>Terminal</span></div><pre><span class="cmd"><span class="prompt">$</span> ls config.py; git log --oneline &amp;&amp; docker run --rm -v &quot;$PWD:/repo&quot; ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --redact --verbose</span>
 <span class="mal">ls: cannot access &#x27;config.py&#x27;: No such file or directory</span>
-8356d40 Quitar la configuración
-ae170aa Agregar configuración
-796699f Renovar la revisión de requisitos
-9827901 Agregar el paquete de cumplimiento
-c3be1fd Servicio inicial
+38f7038 Quitar la configuración
+d7da676 Agregar configuración
+8b208ef Renovar la revisión de requisitos
+207afbe Agregar el paquete de cumplimiento
+809bf70 Servicio inicial
 
     ○
     │╲
@@ -454,18 +454,18 @@ c3be1fd Servicio inicial
 Finding:     TOKEN = &quot;REDACTED
 Secret:      REDACTED
 RuleID:      github-pat
-Entropy:     4.921928
+Entropy:     4.803056
 File:        config.py
 Line:        1
-Commit:      ae170aa91f26a400a987bd8384d927cab6ad3ee2
+Commit:      d7da6767e1e172bc04657ae9946a260cfeb5e135
 Author:      Equipo
 Email:       prueba@ejemplo.test
-Date:        2026-12-15T21:56:53Z
-Fingerprint: ae170aa91f26a400a987bd8384d927cab6ad3ee2:config.py:github-pat:1
+Date:        2026-12-15T22:02:40Z
+Fingerprint: d7da6767e1e172bc04657ae9946a260cfeb5e135:config.py:github-pat:1
 
-9:56PM INF 4 commits scanned.
-9:56PM INF scanned ~101081 bytes (101.08 KB) in 552ms
-<span class="mal">9:56PM WRN leaks found: 1</span>
+10:02PM INF 4 commits scanned.
+10:02PM INF scanned ~101081 bytes (101.08 KB) in 634ms
+<span class="mal">10:02PM WRN leaks found: 1</span>
 <span class="mal">[código de salida: 1]</span></pre></div>
   <div class="paso-pie"><a href="#paso-18">← Anterior</a><a href="#paso-20">Siguiente →</a></div>
 </article>
@@ -478,7 +478,7 @@ Fingerprint: ae170aa91f26a400a987bd8384d927cab6ad3ee2:config.py:github-pat:1
   <div class="terminal"><div class="barra"><i></i><i></i><i></i><span>Terminal</span></div><pre><span class="cmd"><span class="prompt">$</span> docker run --rm -v &quot;$PWD:/src:ro&quot; ghcr.io/google/osv-scanner:v2.7.1 scan source --allow-no-lockfiles -r /src</span>
 Scanning dir /src
 Starting filesystem walk for root: /
-End status: 64 dirs visited, 160 inodes visited, 0 Extract calls, 596.776187ms elapsed, 596.776347ms wall time
+End status: 62 dirs visited, 158 inodes visited, 0 Extract calls, 553.102924ms elapsed, 553.103104ms wall time
 No package sources found
 
 <span class="bien">No issues found</span>
@@ -496,7 +496,7 @@ jinja2==2.10
 Scanning dir /src
 Starting filesystem walk for root: /
 Scanned /src/requirements.txt file and found 1 package
-End status: 64 dirs visited, 161 inodes visited, 1 Extract calls, 613.542801ms elapsed, 613.542951ms wall time
+End status: 62 dirs visited, 159 inodes visited, 1 Extract calls, 539.418908ms elapsed, 539.419059ms wall time
 
 <span class="mal">Total 1 package affected by 6 known vulnerabilities (0 Critical, 2 High, 4 Medium, 0 Low, 0 Unknown) from 1 ecosystem.</span>
 6 vulnerabilities can be fixed.
