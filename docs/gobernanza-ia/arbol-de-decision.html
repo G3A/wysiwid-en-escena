@@ -608,7 +608,8 @@ para los administradores.
 - **Al menos dos personas**: el autor de un PR no puede aprobar su propio PR, y con `enforce_admins` ni un
   administrador puede fusionarlo sin la aprobación. Cada cambio necesita otra persona con permiso de escritura que
   figure en CODEOWNERS; si eres la única, nada vuelve a entrar a `main`. Esa revisión por otra persona es justamente
-  lo que piden los controles 8.30 y 8.32.
+  lo que piden los controles 8.30 y 8.32. Si de verdad trabajas sola o solo, usa los rulesets de «Con una sola
+  persona», más abajo: mantienen las puertas del CI y dejan registrado cada salto de la aprobación.
 
 ## Con la interfaz de GitHub
 
@@ -642,11 +643,82 @@ asocia los tres checks a GitHub Actions y, por omisión, bloquea el push forzado
 push directo o forzado a `main` se rechaza («Changes must be made through a pull request»). Los nombres de los checks
 son los de los trabajos de los flujos: si renombras uno, cámbialo aquí también.
 
+## Con una sola persona: dos rulesets
+
+Los rulesets (*Settings → Rules → Rulesets*) reemplazan a la protección anterior y permiten que alguien se salte una
+regla. Se separan en dos: las puertas, que nadie se salta, y la aprobación, que el administrador puede saltarse, pero
+solo dentro de un PR. Si usas los rulesets, no apliques también la protección anterior: con ella, la aprobación vuelve
+a ser obligatoria para todos.
+
+`puertas.json`: PR obligatorio, los tres checks en verde y la rama al día, sin push forzado ni borrado.
+
+```json
+{
+  "name": "puertas",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": { "ref_name": { "include": ["~DEFAULT_BRANCH"], "exclude": [] } },
+  "bypass_actors": [],
+  "rules": [
+    { "type": "deletion" },
+    { "type": "non_fast_forward" },
+    { "type": "pull_request", "parameters": { "required_approving_review_count": 0, "dismiss_stale_reviews_on_push": false,
+      "require_code_owner_review": false, "require_last_push_approval": false, "required_review_thread_resolution": false } },
+    { "type": "required_status_checks", "parameters": { "strict_required_status_checks_policy": true,
+      "required_status_checks": [ { "context": "evidencias" }, { "context": "secretos" }, { "context": "dependencias" } ] } }
+  ]
+}
+```
+
+`revision.json`: una aprobación de CODEOWNERS. El rol de administrador del repositorio (`actor_id` 5) se la salta
+solo en un PR (`bypass_mode: pull_request`), nunca con un push.
+
+```json
+{
+  "name": "revision",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": { "ref_name": { "include": ["~DEFAULT_BRANCH"], "exclude": [] } },
+  "bypass_actors": [ { "actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "pull_request" } ],
+  "rules": [
+    { "type": "pull_request", "parameters": { "required_approving_review_count": 1, "dismiss_stale_reviews_on_push": true,
+      "require_code_owner_review": true, "require_last_push_approval": false, "required_review_thread_resolution": false } }
+  ]
+}
+```
+
+```bash
+gh api -X POST repos/ORGANIZACION/REPOSITORIO/rulesets --input puertas.json
+gh api -X POST repos/ORGANIZACION/REPOSITORIO/rulesets --input revision.json
+```
+
+Probado contra la API de GitHub el 15 de diciembre de 2026 («Create a repository ruleset»), en un repositorio con una
+sola persona, administradora:
+
+- El push directo y el forzado a `main` se rechazan, también para ella.
+- Con un check en rojo, el PR no se fusiona ni con `gh pr merge --admin`:
+  «Required status check "evidencias" is failing».
+- Con los checks en verde, `gh pr merge` sin `--admin` se rechaza (falta la aprobación) y `gh pr merge --admin` lo
+  fusiona sin aprobación.
+- Cualquier otra persona con permiso de escritura, que no sea administradora, sigue necesitando la aprobación.
+- En un repositorio privado de una cuenta gratuita, la API responde 403, igual que con la protección anterior.
+
+Saltarse la aprobación **no es una revisión**: mantiene las puertas del CI, pero no la mirada de otra persona que piden
+los controles 8.30 y 8.32. Úsalo solo si de verdad no hay nadie más, y decláralo en la declaración de aplicabilidad.
+Cuando llegue una segunda persona, quita el `bypass_actors` de `revision`.
+
 ## Evidencia para la auditoría
 
 Registra como evidencia de tipo `configuracion` la respuesta de
-`gh api repos/ORGANIZACION/REPOSITORIO/branches/main/protection` guardada en `cumplimiento/documentos/`, o una
-captura fechada de la configuración. Renuévala cada seis meses o cuando cambie.
+`gh api repos/ORGANIZACION/REPOSITORIO/branches/main/protection` guardada en `cumplimiento/documentos/` (con rulesets,
+la de `gh api repos/ORGANIZACION/REPOSITORIO/rulesets` y la de cada ruleset), o una captura fechada de la
+configuración. Renuévala cada seis meses o cuando cambie.
+
+Con rulesets, GitHub registra además cada intento de cambiar `main`:
+`gh api repos/ORGANIZACION/REPOSITORIO/rulesets/rule-suites` lista cada evaluación con su autor y su resultado. Un
+intento rechazado queda como «fail», y una fusión que se saltó la aprobación, como «bypass». El detalle
+(`.../rule-suites/ID`) dice qué regla se saltó. Guarda esa lista junto con la configuración: muestra al auditor cuántos
+cambios entraron sin revisión.
 </script>
 <script type="text/plain" data-archivo="cumplimiento/verificar_evidencias.py">
 #!/usr/bin/env python3

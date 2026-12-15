@@ -7,7 +7,7 @@ sin que lo pida).
 
 ## Para empezar la próxima sesión
 
-1. Corre las pruebas: `python -m unittest discover -s docs/gobernanza-ia/pruebas` debe dar **218, OK** (las del visor
+1. Corre las pruebas: `python -m unittest discover -s docs/gobernanza-ia/pruebas` debe dar **225, OK** (las del visor
    y del árbol necesitan Node; las del navegador, Chrome y Firefox; la de cosign, Docker; y las de cada uno se saltan
    si no está).
 2. Pregunta al dueño por el **pendiente 1** (si se hace push de la rama `gobernanza-ia` y se abre el PR): solo él lo
@@ -20,13 +20,12 @@ sin que lo pida).
    - fuera de esta carpeta, el pendiente 1 de `AGENTS.md`, **proteger `main`**: revisión de CODEOWNERS y los tres
      trabajos del flujo `ejemplo-talleres` como checks obligatorios. Cambia la configuración de GitHub (acción
      externa): pide permiso explícito y advierte que, con una sola persona, exigir la aprobación de otra bloquea
-     todos los PR. El 15/12/2026 dijo «no por ahora». Los demás pendientes de `AGENTS.md` (2 a 7) son del ejemplo Java, no de esta carpeta.
+     todos los PR, salvo con los dos rulesets de `proteger-rama.md` (probados el 15/12/2026; ver Historial). El
+     15/12/2026, antes de esa prueba, dijo «no por ahora». Los demás pendientes de `AGENTS.md` (2 a 7) son del ejemplo Java, no de esta carpeta.
 4. Si el dueño quiere seguir construyendo, ofrécele lo que quedó abierto (no hay trabajo pedido pendiente); que
    elija él:
    - correr los casos de ataque también contra un modelo real cuando haya una clave de API (pendiente 7; el dueño
      eligió el 15/12/2026 solo el modelo simulado: pregúntale antes);
-   - probar Rulesets como alternativa a la protección clásica de rama, en un repositorio temporal (pendiente 2; pide
-     permiso antes de crearlo);
    - probar el trabajo `firmar` (cosign) en GitHub real, en un repositorio privado temporal (pendiente 3; pide permiso
      antes de crearlo).
 5. Si pasaron semanas, revisa primero las leyes que cambian rápido (ver el pendiente 5): el proyecto de IA de Chile, el
@@ -62,6 +61,21 @@ confirmar que la prueba la detecta; las referencias legales y normativas se veri
 agentes en paralelo cuando son varias) y lo que no se pudo leer se anota como tal.
 
 ## Historial
+
+- **15/12/2026 — pendiente 2, Rulesets**: en un repositorio público temporal (G3A/prueba-rulesets-rama, borrado al
+  terminar), con un flujo mínimo de tres trabajos (`evidencias`, `secretos`, `dependencias`) y dos rulesets sobre la
+  rama por omisión. «puertas»: PR obligatorio, los tres checks con la rama al día, sin push forzado ni borrado, sin
+  `bypass_actors`. «revision»: una aprobación y CODEOWNERS, con el rol de administrador (`actor_id` 5) como
+  `bypass_mode: pull_request`. La API aceptó los dos JSON tal cual. Resultado: push directo y forzado rechazados
+  (GH013) también para el dueño; con un check en rojo, ni `gh pr merge --admin` («Required status check "evidencias"
+  is failing»); con los checks en verde, sin `--admin` rechazado y con `--admin` fusionado sin aprobación; el autor
+  sigue sin poder aprobar su PR. `rulesets/rule-suites` registró cada intento («fail») y la fusión («bypass»), con el
+  detalle de qué regla se saltó. En un repositorio privado de cuenta gratuita (G3A/prueba-rulesets-privado, borrado)
+  la API respondió 403. Primera fusión rechazada por una carrera: los checks del commit nuevo aún no aparecían; hay que
+  esperar a que terminen. La plantilla `proteger-rama.md` tiene la sección «Con una sola persona», advierte que saltar
+  la aprobación no es una revisión, y la evidencia incluye `rule-suites`. Pruebas en `RulesetsProbadosEnGitHub`;
+  falla introducida a propósito (un `bypass_actors` en «puertas») detectada. `AGENTS.md` (pendiente 1) menciona la
+  alternativa.
 
 - **15/12/2026 — pendiente 3, firma en repositorios privados**: el flujo `cumplimiento` tiene un trabajo `firmar`
   (solo en `main` de un repositorio privado, también si la verificación falla) que firma el expediente con cosign
@@ -239,7 +253,7 @@ agentes en paralelo cuando son varias) y lo que no se pudo leer se anota como ta
 | `visor-auditoria.html` | Visor de solo lectura para el auditor: abre el expediente (.zip), una carpeta del repo o el paquete del árbol. Integridad contra el manifiesto, fecha de auditoría elegible, estado por control (con su pilar), filtros por estado y por pilar, ver documentos con su huella, notas y conclusiones exportables (.md, .json). CSP sin red. El núcleo (ZIP + reglas) está en `<script id="nucleo">`, sin DOM. |
 | `recorrido.html` + `recorrido/` | Recorrido de 32 pasos en 4 actos (decidir, implementar, repositorio y CI, auditar) con capturas y salidas reales de terminal. `recorrido/paquete-ejemplo.zip` y `recorrido/expediente-ejemplo.zip` son los del ejemplo. |
 | `fuente/` | Regenera el recorrido: `construir_recorrido.py`, `arnes.js`, `llenar_modelo_amenazas.py`, `recorrido.sh`, `recorrido.plantilla.html`. Ver `fuente/README.md`. |
-| `pruebas/` | `test_verificar_evidencias.py` (108 pruebas), `correr_visor.mjs` (ejecuta el núcleo del visor con Node), `test_arbol.py` (58 pruebas de la lógica del árbol, incluidas las del texto vigente del Reglamento de IA, del RGPD, de las leyes por país, de las referencias ISO y de los pilares), `correr_arbol.mjs` (ejecuta el script principal del árbol con Node, sin navegador) `test_casos_ataque.py` (12 pruebas: la plantilla de casos de ataque contra asistentes con un defecto cada uno), `test_recorrido.py` (24 pruebas del recorrido ya generado: el paso del control ineficaz, el expediente de ejemplo, los pasos de seguridad de la IA, las evidencias registradas en el árbol (pasos 16, 24, 25 y 26) y las menciones en `README.md` y `AGENTS.md`) y `test_navegador.py` (16 pruebas: las mismas 8 en Chrome y en Firefox sin interfaz; dibuja cada plan y cada pregunta de su subárbol en 6 escenarios buscando excepciones y HTML a la vista, el filtro por pilar de la lista de planes, el formulario de evidencias, los estados del visor con un expediente normal y uno ZIP64, la vista de un documento y la apertura de una carpeta; busca los navegadores en `CHROME` y `FIREFOX`, el PATH o su ruta habitual, y se salta el que no encuentra). |
+| `pruebas/` | `test_verificar_evidencias.py` (115 pruebas), `correr_visor.mjs` (ejecuta el núcleo del visor con Node), `test_arbol.py` (58 pruebas de la lógica del árbol, incluidas las del texto vigente del Reglamento de IA, del RGPD, de las leyes por país, de las referencias ISO y de los pilares), `correr_arbol.mjs` (ejecuta el script principal del árbol con Node, sin navegador) `test_casos_ataque.py` (12 pruebas: la plantilla de casos de ataque contra asistentes con un defecto cada uno), `test_recorrido.py` (24 pruebas del recorrido ya generado: el paso del control ineficaz, el expediente de ejemplo, los pasos de seguridad de la IA, las evidencias registradas en el árbol (pasos 16, 24, 25 y 26) y las menciones en `README.md` y `AGENTS.md`) y `test_navegador.py` (16 pruebas: las mismas 8 en Chrome y en Firefox sin interfaz; dibuja cada plan y cada pregunta de su subárbol en 6 escenarios buscando excepciones y HTML a la vista, el filtro por pilar de la lista de planes, el formulario de evidencias, los estados del visor con un expediente normal y uno ZIP64, la vista de un documento y la apertura de una carpeta; busca los navegadores en `CHROME` y `FIREFOX`, el PATH o su ruta habitual, y se salta el que no encuentra). |
 
 El paquete que genera el árbol incluye: `cumplimiento/evidencias.json`, `cumplimiento/verificar_evidencias.py`
 (solo biblioteca estándar; opción `--expediente`), `cumplimiento/documentos/.gitattributes` (`* -text`, para que git no
@@ -367,7 +381,7 @@ siendo la 1.0 y el árbol no cita el borrador.
 ## Cómo validar
 
 ```bash
-python -m unittest discover -s docs/gobernanza-ia/pruebas          # 218 pruebas; las del visor y del árbol necesitan Node, las del navegador Chrome y Firefox
+python -m unittest discover -s docs/gobernanza-ia/pruebas          # 225 pruebas; las del visor y del árbol necesitan Node, las del navegador Chrome y Firefox
 python docs/gobernanza-ia/fuente/construir_recorrido.py --chrome "<chrome>" [--bash "<bash de Git en Windows>"]   # Docker en marcha
 ```
 
@@ -421,8 +435,9 @@ corren contra los dos (`ReglasDelVisor` hereda de ella).
 
 1. **Push y PR de la rama `gobernanza-ia`**: el commit está hecho (15/12/2026, rama local); falta que el dueño decida
    si se sube y se abre el PR hacia `main`. `__pycache__/` está en el `.gitignore`.
-2. **GitHub real**: hecho el 15/12/2026 (ver Historial). Sin probar: Rulesets (la alternativa a la protección clásica)
-   y la protección en una organización con equipos en CODEOWNERS.
+2. **GitHub real**: hecho el 15/12/2026 (ver Historial), también con Rulesets. Sin probar: la protección en una
+   organización con equipos en CODEOWNERS, y que otra persona con escritura (no administradora) siga necesitando la
+   aprobación con los rulesets (lo dice la documentación; con una sola cuenta no se pudo probar).
 3. **Autenticidad del expediente**: hecho el 15/12/2026 (ver Historial), con la firma por cosign para repositorios
    privados. Sin probar en GitHub real: el trabajo `firmar` (solo se probaron sus comandos con cosign en Docker); en
    particular, que `download-artifact` con `skip-decompress` deje el ZIP intacto, y qué pasa con `environment:` en un

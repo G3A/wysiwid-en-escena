@@ -124,7 +124,9 @@ sin dibujar) ni `{{inc`.
    «Especificaciones (check-design de sync-engine)», «Pruebas y análisis estático (JDK 25, PostgreSQL 18 con
    Testcontainers)» y «Dependencias (OSV-Scanner sobre el SBOM)». Con una sola persona en el repositorio, exigir la
    aprobación de otra bloquea todos los PR: el autor no puede aprobar el suyo (probado en un repositorio temporal; ver
-   `docs/gobernanza-ia/ESTADO.md`). Lo decide el dueño.
+   `docs/gobernanza-ia/ESTADO.md`). Alternativa probada el 15/12/2026: dos rulesets, uno con los checks que nadie se
+   salta y otro con la aprobación que el administrador se salta solo dentro de un PR, con cada salto registrado (ver
+   «Con una sola persona» en la plantilla `proteger-rama.md` del árbol). Lo decide el dueño.
 2. Hacer reproducible la construcción: fijar JDK 25 (Maven Toolchains o similar) y versionar Mermaid para la guía.
 3. Retención de `motor.ocurrencia` (crece con cada acción; ADR 0007).
 4. El monitor de publicaciones atascadas de Spring Modulith no tiene prueba automática (ADR 0005).

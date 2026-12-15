@@ -785,5 +785,77 @@ class ProteccionDeRamaProbadaEnGitHub(unittest.TestCase):
         self.assertIn("permiso `workflow`".replace("`", "\\`"), html[inicio:inicio + 800])
 
 
+class RulesetsProbadosEnGitHub(unittest.TestCase):
+    """Lo que mostró la prueba de Rulesets en GitHub real del 15 de diciembre de 2026 (controles 8.30 y 8.32).
+
+    Repositorio público temporal, borrado al terminar, con dos rulesets sobre main: «puertas» (PR obligatorio, los tres
+    checks, sin push forzado ni borrado; nadie se lo salta) y «revision» (una aprobación y CODEOWNERS; el administrador
+    se la salta solo dentro de un PR). El push directo y el forzado se rechazaron; con un check en rojo, el PR no se
+    fusionó ni con --admin («Required status check "evidencias" is failing»); con los checks en verde, sin --admin no
+    se fusionó y con --admin sí, sin aprobación. La API de rule-suites registró cada intento como «fail» y la fusión
+    como «bypass», con la regla que se saltó. En un repositorio privado de una cuenta gratuita, la API respondió 403.
+    """
+
+    def guia(self):
+        return plantilla("cumplimiento/plantillas/github/proteger-rama.md")
+
+    def rulesets(self):
+        bloques = [json.loads(b) for b in re.findall(r"```json\n(.*?)```", self.guia(), re.S)]
+        return {b["name"]: b for b in bloques if "name" in b}
+
+    def test_los_rulesets_son_los_que_acepto_la_api(self):
+        rulesets = self.rulesets()
+        self.assertEqual({"puertas", "revision"}, set(rulesets))
+        for r in rulesets.values():
+            self.assertEqual("branch", r["target"])
+            self.assertEqual("active", r["enforcement"])
+            self.assertEqual({"ref_name": {"include": ["~DEFAULT_BRANCH"], "exclude": []}}, r["conditions"])
+
+    def test_nadie_se_salta_las_puertas(self):
+        puertas = self.rulesets()["puertas"]
+        self.assertEqual([], puertas["bypass_actors"])
+        reglas = {r["type"]: r.get("parameters") for r in puertas["rules"]}
+        self.assertEqual({"deletion", "non_fast_forward", "pull_request", "required_status_checks"}, set(reglas))
+        self.assertEqual(0, reglas["pull_request"]["required_approving_review_count"])
+        self.assertTrue(reglas["required_status_checks"]["strict_required_status_checks_policy"])
+
+    def test_los_checks_de_las_puertas_son_los_trabajos_de_los_flujos(self):
+        trabajos = set()
+        for flujo in (".github/workflows/cumplimiento.yml", ".github/workflows/seguridad-del-codigo.yml"):
+            trabajos |= set(re.findall(r"(?m)^  ([a-z-]+):\n    runs-on:", plantilla(flujo)))
+        checks = next(r["parameters"]["required_status_checks"] for r in self.rulesets()["puertas"]["rules"]
+                      if r["type"] == "required_status_checks")
+        self.assertEqual(trabajos, {c["context"] for c in checks})
+
+    def test_el_administrador_solo_se_salta_la_aprobacion_y_solo_en_un_pr(self):
+        revision = self.rulesets()["revision"]
+        self.assertEqual([{"actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "pull_request"}],
+                         revision["bypass_actors"])
+        self.assertEqual(["pull_request"], [r["type"] for r in revision["rules"]])
+        parametros = revision["rules"][0]["parameters"]
+        self.assertEqual(1, parametros["required_approving_review_count"])
+        self.assertTrue(parametros["require_code_owner_review"])
+
+    def test_la_guia_cuenta_lo_que_se_probo(self):
+        guia = self.guia()
+        for texto in ("gh api -X POST repos/ORGANIZACION/REPOSITORIO/rulesets --input puertas.json",
+                      "gh api -X POST repos/ORGANIZACION/REPOSITORIO/rulesets --input revision.json",
+                      'Required status check "evidencias" is failing', "gh pr merge --admin",
+                      "Probado contra la API de GitHub el 15 de diciembre de 2026 («Create a repository ruleset»)"):
+            self.assertIn(texto, guia)
+
+    def test_el_salto_queda_registrado_para_el_auditor(self):
+        guia = self.guia()
+        inicio = guia.index("## Evidencia para la auditoría")
+        evidencia = guia[inicio:]
+        self.assertIn("gh api repos/ORGANIZACION/REPOSITORIO/rulesets/rule-suites", evidencia)
+        self.assertIn("«bypass»", evidencia)
+        self.assertIn("gh api repos/ORGANIZACION/REPOSITORIO/rulesets", evidencia)
+
+    def test_no_presenta_el_salto_como_revision(self):
+        # Con una persona, el salto deja las puertas del CI pero no la revisión por otra persona: la guía lo dice.
+        self.assertIn("no es una revisión", self.guia())
+
+
 if __name__ == "__main__":
     unittest.main()

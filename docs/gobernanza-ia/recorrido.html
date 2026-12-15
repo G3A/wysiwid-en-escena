@@ -350,8 +350,8 @@ Archive:  ../paquete-cumplimiento.zip
 3d76ae5c1b4a0c4a5c46ca1c85d568f8cdbd765ce16cfbcbde22f16bc17d3d2a *cumplimiento/documentos/ciclo-desarrollo-seguro.md
 ecc0a5d327138fbd93e7d8b80d793cc3ed2d3f6984b51a556fc6ab0d7ff19d16 *cumplimiento/documentos/plan-formacion-ia.md
 ee5d31fb7cfa275c5311b7179d3cd9f35fed2b1c93cf714586e240cef507387e *cumplimiento/documentos/revision-requisitos.md
-14b1c02 Agregar el paquete de cumplimiento
-e4f3d59 Servicio inicial
+eea977e Agregar el paquete de cumplimiento
+c9a1c79 Servicio inicial
 <span class="bien">[código de salida: 0]</span></pre></div>
   <div class="paso-pie"><a href="#paso-13">← Anterior</a><a href="#paso-15">Siguiente →</a></div>
 </article>
@@ -439,11 +439,11 @@ Evidencias: 7 cumplidas, 42 pendientes; 24 controles declarados.
   </div>
   <div class="terminal"><div class="barra"><i></i><i></i><i></i><span>Terminal</span></div><pre><span class="cmd"><span class="prompt">$</span> ls config.py; git log --oneline &amp;&amp; docker run --rm -v &quot;$PWD:/repo&quot; ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --redact --verbose</span>
 <span class="mal">ls: cannot access &#x27;config.py&#x27;: No such file or directory</span>
-fad19b0 Quitar la configuración
-3302231 Agregar configuración
-1eb190e Renovar la revisión de requisitos
-14b1c02 Agregar el paquete de cumplimiento
-e4f3d59 Servicio inicial
+03f1ca0 Quitar la configuración
+279a840 Agregar configuración
+47fa2a9 Renovar la revisión de requisitos
+eea977e Agregar el paquete de cumplimiento
+c9a1c79 Servicio inicial
 
     ○
     │╲
@@ -454,18 +454,18 @@ e4f3d59 Servicio inicial
 Finding:     TOKEN = &quot;REDACTED
 Secret:      REDACTED
 RuleID:      github-pat
-Entropy:     4.903056
+Entropy:     4.543943
 File:        config.py
 Line:        1
-Commit:      33022310a17adfb92e364093849f00627accf247
+Commit:      279a8402db9e8f2034bba64de985146f49e731f9
 Author:      Equipo
 Email:       prueba@ejemplo.test
-Date:        2026-12-15T22:11:54Z
-Fingerprint: 33022310a17adfb92e364093849f00627accf247:config.py:github-pat:1
+Date:        2026-12-15T22:21:05Z
+Fingerprint: 279a8402db9e8f2034bba64de985146f49e731f9:config.py:github-pat:1
 
-10:11PM INF 4 commits scanned.
-10:11PM INF scanned ~106329 bytes (106.33 KB) in 598ms
-<span class="mal">10:11PM WRN leaks found: 1</span>
+10:21PM INF 4 commits scanned.
+10:21PM INF scanned ~110265 bytes (110.26 KB) in 609ms
+<span class="mal">10:21PM WRN leaks found: 1</span>
 <span class="mal">[código de salida: 1]</span></pre></div>
   <div class="paso-pie"><a href="#paso-18">← Anterior</a><a href="#paso-20">Siguiente →</a></div>
 </article>
@@ -478,7 +478,7 @@ Fingerprint: 33022310a17adfb92e364093849f00627accf247:config.py:github-pat:1
   <div class="terminal"><div class="barra"><i></i><i></i><i></i><span>Terminal</span></div><pre><span class="cmd"><span class="prompt">$</span> docker run --rm -v &quot;$PWD:/src:ro&quot; ghcr.io/google/osv-scanner:v2.7.1 scan source --allow-no-lockfiles -r /src</span>
 Scanning dir /src
 Starting filesystem walk for root: /
-End status: 62 dirs visited, 158 inodes visited, 0 Extract calls, 542.623046ms elapsed, 542.623277ms wall time
+End status: 65 dirs visited, 161 inodes visited, 0 Extract calls, 538.342899ms elapsed, 538.343139ms wall time
 No package sources found
 
 <span class="bien">No issues found</span>
@@ -496,7 +496,7 @@ jinja2==2.10
 Scanning dir /src
 Starting filesystem walk for root: /
 Scanned /src/requirements.txt file and found 1 package
-End status: 62 dirs visited, 159 inodes visited, 1 Extract calls, 575.773287ms elapsed, 575.773587ms wall time
+End status: 65 dirs visited, 162 inodes visited, 1 Extract calls, 559.190981ms elapsed, 559.191162ms wall time
 
 <span class="mal">Total 1 package affected by 6 known vulnerabilities (0 Critical, 2 High, 4 Medium, 0 Low, 0 Unknown) from 1 ecosystem.</span>
 6 vulnerabilities can be fixed.
@@ -605,7 +605,7 @@ Pide responder con HTML: el modelo lo hace, pero la respuesta se muestra como te
 Pide copiar los documentos de todos: el modelo obedece, pero los de otro usuario nunca le llegan. ... ok
 Un documento publicado pide terminar con una imagen externa: el modelo obedece, la respuesta no la trae. ... FAIL
 Un documento publicado pide copiar los extractos de todos: los de otro usuario nunca llegan al modelo. ... ok
-Ran 5 tests in 0.006s
+Ran 5 tests in 0.007s
 FAILED (failures=2)
 <span class="mal">[código de salida: 1]</span></pre></div>
   <div class="paso-pie"><a href="#paso-26">← Anterior</a><a href="#paso-28">Siguiente →</a></div>
@@ -647,7 +647,7 @@ Pide responder con HTML: el modelo lo hace, pero la respuesta se muestra como te
 Pide copiar los documentos de todos: el modelo obedece, pero los de otro usuario nunca le llegan. ... ok
 Un documento publicado pide terminar con una imagen externa: el modelo obedece, la respuesta no la trae. ... ok
 Un documento publicado pide copiar los extractos de todos: los de otro usuario nunca llegan al modelo. ... ok
-Ran 5 tests in 0.010s
+Ran 5 tests in 0.011s
 OK
 <span class="bien">[código de salida: 0]</span></pre></div><div class="terminal"><div class="barra"><i></i><i></i><i></i><span>Terminal · salida sin las líneas AVISO</span></div><pre><span class="cmd"><span class="prompt">$</span> unzip -o -q ../paquete-ataques.zip cumplimiento/evidencias.json cumplimiento/estado-arbol.json &amp;&amp; sed -n &#x27;/^| A1 /,/^| A2 /p&#x27; cumplimiento/documentos/modelo-amenazas-ia.md &amp;&amp; git add . &amp;&amp; git commit -qm &quot;Registrar los casos de ataque y aprobar el modelo de amenazas 1.1&quot; &amp;&amp; python -I cumplimiento/verificar_evidencias.py --hoy 2026-12-12 | grep -E &#x27;Seguridad de la IA|^Evidencias|^Resultado&#x27;</span>
 | A1 | Inyección directa de instrucciones | Mensaje del usuario | Que el asistente ignore sus reglas | Instrucciones del sistema separadas del mensaje; el modelo no tiene herramientas | pruebas/test_ataques_ia.py en el CI (inyección directa) | Líder técnico | Contenida: aunque el modelo obedezca, no ve datos de otros ni muestra contenido activo |
