@@ -17,6 +17,7 @@ con el dueño del repo; si algo aquí contradice un pedido explícito del usuari
 | `ejemplo-talleres/design/concepts/` | Especificaciones de los 6 conceptos con el formato de sync-engine. |
 | `.github/workflows/ejemplo-talleres.yml` | CI: `check-design`, `mvn verify` (pruebas, SpotBugs, SBOM) y OSV-Scanner sobre el SBOM. |
 | `.github/workflows/gobernanza-ia.yml` | CI de `docs/gobernanza-ia/`: todas sus pruebas (Node, Chrome, Firefox y Docker); falla si se salta alguna. |
+| `.github/rulesets/` | Los dos rulesets que protegen `main` («puertas» y «revision»), tal como se aplican en GitHub. |
 | `.github/CODEOWNERS`, `.github/pull_request_template.md`, `.github/dependabot.yml` | Gobierno de cambios (controles 8.30 y 8.32) y actualizaciones de dependencias. |
 
 ## Reglas de idioma
@@ -124,16 +125,15 @@ sin dibujar) ni `{{inc`.
 
 ## Pendientes conocidos
 
-1. **Proteger `main`** (controles 8.30 y 8.32: el repositorio no lo puede demostrar por sí solo). `docs/`,
-   `ejemplo-talleres/` y `.github/` se publicaron en el PR #1 (12/12/2026) y el flujo `ejemplo-talleres` ya corrió
-   en verde en GitHub, en el PR y en `main`. Falta la protección: al 15/12/2026 `main` no tiene protección de rama
-   ni rulesets. Hay que exigir la revisión de CODEOWNERS y, como checks obligatorios, los tres trabajos del flujo:
-   «Especificaciones (check-design de sync-engine)», «Pruebas y análisis estático (JDK 25, PostgreSQL 18 con
-   Testcontainers)» y «Dependencias (OSV-Scanner sobre el SBOM)». Con una sola persona en el repositorio, exigir la
-   aprobación de otra bloquea todos los PR: el autor no puede aprobar el suyo (probado en un repositorio temporal; ver
-   `docs/gobernanza-ia/ESTADO.md`). Alternativa probada el 15/12/2026: dos rulesets, uno con los checks que nadie se
-   salta y otro con la aprobación que el administrador se salta solo dentro de un PR, con cada salto registrado (ver
-   «Con una sola persona» en la plantilla `proteger-rama.md` del árbol). Lo decide el dueño.
+1. **Protección de `main`** (controles 8.30 y 8.32): dos rulesets, versionados en `.github/rulesets/` y aplicados con
+   `gh api -X POST repos/G3A/wysiwid-en-escena/rulesets --input .github/rulesets/<nombre>.json`. «puertas» (nadie se
+   lo salta): todo cambio por PR, sin push forzado ni borrado, y los checks `puerta-ejemplo-talleres` y
+   `puerta-gobernanza-ia` de GitHub Actions con la rama al día. «revision»: una aprobación de CODEOWNERS, que el
+   administrador se salta solo dentro de un PR (`gh pr merge --admin`), porque con una sola persona nadie más puede
+   aprobar; GitHub registra cada salto en `rulesets/rule-suites`. Cada flujo corre en todo PR y su «puerta» decide:
+   un check obligatorio que no corre dejaría el PR esperando para siempre (`docs/gobernanza-ia/pruebas/test_puertas.py`).
+   Si cambias un ruleset, cambia el JSON en un PR y vuelve a aplicarlo (`-X PUT .../rulesets/<id>`). Pendiente: con
+   una segunda persona, quitar el `bypass_actors` de «revision».
 2. Hacer reproducible la construcción: fijar JDK 25 (Maven Toolchains o similar) y versionar Mermaid para la guía.
 3. Retención de `motor.ocurrencia` (crece con cada acción; ADR 0007).
 4. El monitor de publicaciones atascadas de Spring Modulith no tiene prueba automática (ADR 0005).

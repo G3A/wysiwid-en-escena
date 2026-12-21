@@ -1,31 +1,25 @@
 # Estado de docs/gobernanza-ia (para retomar)
 
-Última sesión: 15 de diciembre de 2026. La rama `gobernanza-ia` (desde `main`) está **subida, con el PR #2 abierto
-hacia `main` y sin fusionar**: la carpeta `docs/gobernanza-ia/`, su CI (`.github/workflows/gobernanza-ia.yml`) y los
-cambios de `README.md`, `AGENTS.md` y `.gitignore` de la raíz. El check del PR está en verde de verdad (232, OK en
-GitHub, ninguna saltada). Fusionar lo decide el dueño.
+Última sesión: 21 de diciembre de 2026. Todo está en `main`: el PR #2 (la carpeta, su CI y los cambios de la raíz)
+se fusionó el 15/12/2026, y la rama `proteger-main` (PR #3) trae la protección de `main` con dos rulesets y las
+puertas de los flujos. Desde que se aplicaron los rulesets, a `main` solo se entra por PR con las dos puertas en verde.
 
 ## Para empezar la próxima sesión
 
-1. Corre las pruebas: `python -m unittest discover -s docs/gobernanza-ia/pruebas` debe dar **232, OK** (las del visor
+1. Corre las pruebas: `python -m unittest discover -s docs/gobernanza-ia/pruebas` debe dar **243, OK** (las del visor
    y del árbol necesitan Node; las del navegador, Chrome y Firefox; la de cosign, Docker; y las de cada uno se saltan
    si no está). Si fallan muchas de golpe, mira primero los fines de línea (ver «Entorno»).
-2. Mira el estado del PR #2 (`gh pr view 2`): si sigue abierto, trabaja en la rama `gobernanza-ia`; si ya se fusionó,
-   parte de `main` en una rama nueva. Haz commit y push solo si el dueño lo pide. **Antes de cada push**, comprueba que
+2. Parte de `main` actualizado (`git switch main && git pull`) en una rama nueva: `main` está protegida y todo
+   cambio entra por PR (si el PR #3 sigue abierto, mira primero su estado). Haz commit y push solo si el dueño lo pide. **Antes de cada push**, comprueba que
    todos los commits nuevos usan la dirección noreply (`git log origin/main..HEAD --format='%ae %ce' | sort -u`; regla
    en «Reglas de trabajo» de `AGENTS.md`). Después de un push que toque la carpeta, espera el flujo `gobernanza-ia` y
-   lee su log (`Ran N tests` y `OK`), no solo el color del check. Las capturas y los ZIP de ejemplo se regeneraron por
+   lee su log (`Ran N tests` y `OK`), no solo el color del check. Para fusionar un PR propio sin otra persona que
+   apruebe: `gh pr merge N --merge --admin`, solo con las dos puertas en verde y solo si el dueño lo pide. Las capturas y los ZIP de ejemplo se regeneraron por
    última vez el 15/12/2026.
 3. Ya están hechos 2, 3, 4, 5, 6, 7, 8, 9 y 11 (con lo que quedó abierto anotado en cada uno). **Lo que queda son
    decisiones del dueño**; pregúntale, no lo empieces por tu cuenta:
-   - **fusionar el PR #2**;
-   - fuera de esta carpeta, el pendiente 1 de `AGENTS.md`, **proteger `main`** con los dos rulesets de
-     `proteger-rama.md` (probados el 15/12/2026; con una sola persona, la protección clásica bloquea todos los PR).
-     Cambia la configuración de GitHub: pide permiso explícito. Antes hay que resolver un problema: los flujos
-     `ejemplo-talleres` y `gobernanza-ia` solo corren si cambian sus rutas, y un check obligatorio que no corre deja
-     el PR esperando para siempre. Propón al dueño una de dos salidas: que cada flujo corra en todo PR y salte el
-     trabajo pesado cuando no cambió su carpeta, o exigir solo checks que corran siempre. El 15/12/2026, antes de la
-     prueba de rulesets, dijo «no por ahora»;
+   - cualquier cambio a los rulesets (`.github/rulesets/`, el pendiente 1 de `AGENTS.md`): se cambia el JSON en un PR
+     y se vuelve a aplicar en GitHub, con permiso explícito;
    - el **10** (opcional, no pedido): crear issues de GitHub desde las tareas; el 15/12/2026 dijo que no (no lo
      vuelvas a ofrecer salvo que él lo saque).
    Los demás pendientes de `AGENTS.md` (2 a 7) son del ejemplo Java, no de esta carpeta.
@@ -79,6 +73,21 @@ confirmar que la prueba la detecta; las referencias legales y normativas se veri
 agentes en paralelo cuando son varias) y lo que no se pudo leer se anota como tal.
 
 ## Historial
+
+- **21/12/2026 — protección de `main`** (rama `proteger-main`, PR #3): los flujos `ejemplo-talleres` y
+  `gobernanza-ia` corren en todo PR. Un trabajo `cambios` mira con `git diff HEAD^1 HEAD` (el checkout de un PR es
+  su merge con `main`) si el PR toca sus rutas; los trabajos pesados corren solo en ese caso, y una `puerta`
+  (`puerta-ejemplo-talleres`, `puerta-gobernanza-ia`) corre siempre y se abre solo si la detección terminó bien y cada
+  trabajo pasó (o se saltó porque no hubo cambios). Los rulesets `puertas` y `revision` están versionados en
+  `.github/rulesets/`; «puertas» exige solo las dos puertas, con `integration_id` 15368 (GitHub Actions) para que
+  otra integración no pueda publicar un check con el mismo nombre. `pruebas/test_puertas.py` ejecuta los scripts de
+  los flujos: la detección en un repositorio de git con un merge como el de un PR (y con `main` avanzado), la puerta
+  con cada combinación de resultados, y la detección sin el commit anterior (debe fallar). Falla introducida a
+  propósito (la puerta aceptaba una detección vacía) detectada. La declaración de aplicabilidad (8.30, 8.32 y la
+  sección 3) cita los rulesets como evidencia; `AplicabilidadTest` pasa y detecta una evidencia inexistente. La guía no
+  cambia: dice que la protección se configura en GitHub y que el repositorio no la puede probar, y sigue siendo cierto.
+  Hallazgo: una búsqueda de `mermaid.min.js` en todo el disco, que quedó en segundo plano, hizo que la suite tardara
+  195 s y que las pruebas del árbol en Firefox fallaran por tiempo; sin ella, 77 s y todo OK.
 
 - **15/12/2026 — CI de la carpeta**: `.github/workflows/gobernanza-ia.yml` corre toda la suite en cada PR o push que
   toque `docs/gobernanza-ia/` o el flujo, con Node 24 y Python 3.13 fijos; Chrome, Firefox y Docker los trae el runner
@@ -411,7 +420,7 @@ siendo la 1.0 y el árbol no cita el borrador.
 ## Cómo validar
 
 ```bash
-python -m unittest discover -s docs/gobernanza-ia/pruebas          # 232 pruebas; las del visor y del árbol necesitan Node, las del navegador Chrome y Firefox
+python -m unittest discover -s docs/gobernanza-ia/pruebas          # 243 pruebas; las del visor y del árbol necesitan Node, las del navegador Chrome y Firefox
 python docs/gobernanza-ia/fuente/construir_recorrido.py --chrome "<chrome>" [--bash "<bash de Git en Windows>"]   # Docker en marcha
 ```
 
@@ -463,8 +472,7 @@ corren contra los dos (`ReglasDelVisor` hereda de ella).
 
 ## Pendiente
 
-1. **PR de la rama `gobernanza-ia`**: subida y con el PR #2 abierto hacia `main` el 15/12/2026, sin fusionar.
-   Fusionarlo lo decide el dueño. Sus checks son los del flujo `gobernanza-ia` (`ejemplo-talleres` solo corre si
+1. **PR de la rama `gobernanza-ia`**: el PR #2 se fusionó el 15/12/2026 (merge `ba06e95`; CI en `main`, 232, OK). Sus checks son los del flujo `gobernanza-ia` (`ejemplo-talleres` solo corre si
    cambia `ejemplo-talleres/` o su archivo). Antes de subirla se reescribió el
    autor de los commits a la dirección noreply de GitHub (ver «Reglas de trabajo» en `AGENTS.md`). `__pycache__/`
    está en el `.gitignore`.
