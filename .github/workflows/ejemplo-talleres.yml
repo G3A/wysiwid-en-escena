@@ -1,5 +1,8 @@
 # CI del ejemplo validado. Son las puertas del ciclo de desarrollo seguro (ADR 0014 y 0016, controles 8.25 y 8.29):
 # un cambio no se integra con una en rojo.
+#
+# Corre en todo PR: su «puerta» es un check obligatorio de main (ruleset «puertas») y un check que no corre deja el PR
+# esperando para siempre. Los trabajos del ejemplo solo corren si el PR toca el ejemplo o este flujo.
 name: ejemplo-talleres
 
 on:
@@ -8,16 +11,37 @@ on:
       - "ejemplo-talleres/**"
       - ".github/workflows/ejemplo-talleres.yml"
   pull_request:
-    paths:
-      - "ejemplo-talleres/**"
-      - ".github/workflows/ejemplo-talleres.yml"
 
 permissions:
   contents: read
 
 jobs:
+  cambios:
+    runs-on: ubuntu-latest
+    outputs:
+      tocado: ${{ steps.deteccion.outputs.tocado }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      # En un PR, el checkout es el merge con main (refs/pull/N/merge): HEAD^1 es main y el diff son los cambios del PR.
+      # Si no se puede calcular, el paso falla y la puerta queda cerrada. En un push ya filtraron las rutas de arriba.
+      - id: deteccion
+        env:
+          EVENTO: ${{ github.event_name }}
+        run: |
+          if [ "$EVENTO" = pull_request ]; then
+            git diff --name-only HEAD^1 HEAD -- ejemplo-talleres .github/workflows/ejemplo-talleres.yml > "$RUNNER_TEMP/cambios.txt"
+            if [ -s "$RUNNER_TEMP/cambios.txt" ]; then tocado=true; else tocado=false; fi
+          else
+            tocado=true
+          fi
+          echo "tocado=$tocado" >> "$GITHUB_OUTPUT"
+
   especificaciones:
     name: Especificaciones (check-design de sync-engine)
+    needs: cambios
+    if: needs.cambios.outputs.tocado == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -34,6 +58,8 @@ jobs:
 
   pruebas:
     name: Pruebas y análisis estático (JDK 25, PostgreSQL 18 con Testcontainers)
+    needs: cambios
+    if: needs.cambios.outputs.tocado == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -56,7 +82,8 @@ jobs:
 
   dependencias:
     name: Dependencias (OSV-Scanner sobre el SBOM)
-    needs: pruebas
+    needs: [cambios, pruebas]
+    if: needs.cambios.outputs.tocado == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v8
@@ -64,3 +91,30 @@ jobs:
           name: sbom
       # Cualquier vulnerabilidad conocida detiene el build (ADR 0016). La misma orden corre en local con Docker.
       - run: docker run --rm -v "$PWD:/sbom:ro" ghcr.io/google/osv-scanner:v2.7.1 scan source -L /sbom/bom.json
+
+  # El check obligatorio. Se abre solo si se supo qué cambió y cada trabajo hizo lo que tocaba: pasar si hubo cambios,
+  # saltarse si no. Un trabajo fallido, cancelado o saltado cuando debía correr la deja cerrada.
+  puerta:
+    name: puerta-ejemplo-talleres
+    if: always()
+    needs: [cambios, especificaciones, pruebas, dependencias]
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          CAMBIOS: ${{ needs.cambios.result }}
+          TOCADO: ${{ needs.cambios.outputs.tocado }}
+          RESULTADOS: ${{ needs.especificaciones.result }} ${{ needs.pruebas.result }} ${{ needs.dependencias.result }}
+        run: |
+          if [ "$CAMBIOS" != success ] || { [ "$TOCADO" != true ] && [ "$TOCADO" != false ]; }; then
+            echo "::error::No se pudo saber qué cambió: la puerta queda cerrada."
+            exit 1
+          fi
+          esperado=skipped
+          if [ "$TOCADO" = true ]; then esperado=success; fi
+          for resultado in $RESULTADOS; do
+            if [ "$resultado" != "$esperado" ]; then
+              echo "::error::Un trabajo terminó en «$resultado» y se esperaba «$esperado»: la puerta queda cerrada."
+              exit 1
+            fi
+          done
+          echo "Puerta abierta (cambios en el ejemplo: $TOCADO)."

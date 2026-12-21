@@ -20,6 +20,10 @@
     <properties>
         <java.version>25</java.version>
         <spring-modulith.version>2.2.0</spring-modulith.version>
+        <!-- OSV-Scanner detuvo el build el 21/12/2026: tomcat-embed-core 11.0.27, el de Spring Boot 4.2.0, tiene la
+             GHSA-hjgg-fgrg-v37h (CVSS 9.1; corregida en 11.0.29). 11.0.30 es la que trae Spring Boot 4.2.1: quita esta
+             propiedad al subir a 4.2.1 o posterior (ADR 0016). -->
+        <tomcat.version>11.0.30</tomcat.version>
     </properties>
 
     <dependencyManagement>

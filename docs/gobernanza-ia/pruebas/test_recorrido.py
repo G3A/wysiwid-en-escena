@@ -235,11 +235,10 @@ class CIDeLaCarpeta(unittest.TestCase):
         return ruta.read_text(encoding="utf-8")
 
     def test_corre_cuando_cambia_la_carpeta_o_el_flujo(self):
-        flujo = self.flujo()
-        for evento in ("pull_request", "push"):
-            bloque = re.search(rf"(?ms)^  {evento}:\n(.*?)(?=^  \S|^\S)", flujo).group(1)
-            self.assertIn('- "docs/gobernanza-ia/**"', bloque)
-            self.assertIn('- ".github/workflows/gobernanza-ia.yml"', bloque)
+        # En un push filtra por rutas; en un PR corre siempre y decide su trabajo «cambios» (ver test_puertas.py).
+        bloque = re.search(r"(?ms)^  push:\n(.*?)(?=^  \S|^\S)", self.flujo()).group(1)
+        self.assertIn('- "docs/gobernanza-ia/**"', bloque)
+        self.assertIn('- ".github/workflows/gobernanza-ia.yml"', bloque)
 
     def test_solo_lee(self):
         self.assertEqual(["contents:", "read"], re.search(r"(?ms)^permissions:\n(.*?)^\S", self.flujo()).group(1).split())
